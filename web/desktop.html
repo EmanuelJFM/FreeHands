@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>FreeHands · Panel privado</title
+  ><link rel="stylesheet" href="/style.css" />
+  <body>
+    <header>
+      <div class="brand"><b>✳</b> FreeHands <small>BETA</small></div>
+      <span>Panel privado</span>
+    </header>
+    <main>
+      <div class="row">
+        <div>
+          <label>ESTE EQUIPO</label>
+          <h1 id="name">Mi computadora</h1>
+          <span id="status"></span>
+        </div>
+        <div class="row">
+          <button class="ghost" id="rename">Renombrar</button
+          ><button id="pause" disabled>Activar</button>
+        </div>
+      </div>
+      <p id="message" role="status"></p>
+      <div class="grid">
+        <section>
+          <label>01 · CONEXIÓN</label>
+          <h2>Teléfonos</h2>
+          <p>
+            Escanea el QR desde FreeHands. Comprueba el código en ambas
+            pantallas antes de aprobar.
+          </p>
+          <button id="invite">＋ Vincular teléfono</button>
+          <div id="qr" hidden>
+            <img id="code" alt="Invitación de un solo uso" />
+            <div id="expiry"></div>
+            <details>
+              <summary>Enlace para copiar</summary>
+              <input id="link" readonly />
+            </details>
+          </div>
+          <div id="pending" hidden>
+            <h3 id="phone"></h3>
+            <strong id="match"></strong>
+            <div class="row">
+              <button id="approve">Aprobar</button
+              ><button id="reject" class="ghost">Rechazar</button>
+            </div>
+          </div>
+          <div id="devices"></div>
+          <details>
+            <summary>Dirección y huella SHA-256</summary>
+            <p id="address"></p>
+            <code id="pin"></code>
+          </details>
+        </section>
+        <div>
+          <section>
+            <label>02 · PERMISOS</label>
+            <h2>Carpetas disponibles</h2>
+            <p>Registra una carpeta y habilítala en cada teléfono.</p>
+            <div id="folders"></div>
+            <form id="add">
+              <input
+                id="alias"
+                required
+                placeholder="Nombre corto"
+                maxlength="42"
+                aria-label="Nombre corto"
+              /><input
+                required
+                id="path"
+                placeholder="Ruta completa"
+                aria-label="Ruta completa"
+              />
+              <div class="row">
+                <button id="suggest" class="ghost" type="button">
+                  Usar Descargas</button
+                ><button>Agregar</button>
+              </div>
+            </form>
+          </section>
+          <section>
+            <label>03 · MODELO</label>
+            <h2>Inteligencia local</h2>
+            <p id="current"></p>
+            <div class="row">
+              <select id="engine" aria-label="Proveedor">
+                <option value="ollama">Ollama</option>
+                <option value="lmstudio">LM Studio</option></select
+              ><button id="models" class="ghost">Buscar modelos</button>
+            </div>
+            <div id="options" hidden>
+              <select id="model" aria-label="Modelo"></select
+              ><button id="save">Probar y guardar</button>
+            </div>
+          </section>
+        </div>
+      </div>
+      <section>
+        <div class="row">
+          <h2>Actividad de la sesión</h2>
+          <button id="clear" class="ghost">Borrar</button>
+        </div>
+        <div id="history"></div>
+      </section>
+      <footer>
+        FreeHands 0.1.0-beta.1 · Cierra el agente desde su terminal con Ctrl+C.
+        Mantén este panel privado.
+      </footer>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><meta name="apple-mobile-web-app-capable" content="yes" /><title>
+    FreeHands</title
+  ><link rel="stylesheet" href="style.css" />
+  <body class="mobile">
+    <header>
+      <div class="brand"><b>✳</b> FreeHands <small>BETA</small></div>
+      <span id="status">Sin vincular</span>
+    </header>
+    <main>
+      <div id="setup">
+        <h1>Conecta tu PC</h1>
+        <section>
+          <label>VINCULACIÓN SEGURA</label>
+          <h2>Agrega este teléfono</h2>
+          <p>
+            En tu PC, pulsa «Vincular teléfono». Usa solo el código que
+            generaste en tu propio equipo.
+          </p>
+          <button id="scan" hidden>Escanear QR</button
+          ><input
+            id="link"
+            placeholder="Enlace del QR"
+            aria-label="Enlace del QR"
+            autocomplete="off"
+          /><input
+            maxlength="42"
+            id="alias"
+            value="Mi teléfono"
+            aria-label="Nombre de teléfono"
+          />
+          <button id="pair">Solicitar acceso</button>
+          <p id="verify"></p>
+        </section>
+      </div>
+      <div id="waiting" hidden>
+        <h1>Comprueba el código</h1>
+        <section>
+          <strong id="number"></strong>
+          <p>
+            Si coincide con el panel de la PC, aprueba este teléfono y marca las
+            carpetas permitidas.
+          </p>
+        </section>
+      </div>
+      <div id="connected" hidden>
+        <label>EQUIPO VINCULADO</label>
+        <h1 id="name"></h1>
+        <div id="warning" class="notice" hidden></div>
+        <section>
+          <label>ACCESOS DIRECTOS</label>
+          <h2>Abrir en mi PC</h2>
+          <div id="choices"></div>
+        </section>
+        <section>
+          <label>IA LOCAL</label>
+          <h2>Pide una acción</h2>
+          <p id="model"></p>
+          <form id="chat">
+            <input
+              maxlength="300"
+              id="question"
+              required
+              placeholder="Abre Descargas"
+              autocomplete="off"
+              aria-label="Orden"
+            /><button id="ask">Enviar orden</button>
+          </form>
+          <div id="proposal" hidden>
+            <h3 id="target"></h3>
+            <button id="confirm">Confirmar apertura</button
+            ><button class="ghost" id="cancel">Cancelar</button>
+          </div>
+        </section>
+      </div>
+      <p id="message" role="status" aria-live="polite"></p>
+      <button id="forget" hidden class="ghost">Desvincular</button
+      ><button id="reset" hidden class="ghost">Olvidar en este teléfono</button>
+      <footer>Solo en tu red · FreeHands 0.1.0-beta.1</footer>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

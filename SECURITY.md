@@ -1,0 +1,15 @@
+# Seguridad de la beta
+
+Utiliza una PC personal y una red privada de confianza. Arranca el agente en tu sesión de usuario. Mantén el panel y la terminal en privado. El acceso al panel equivale a administrar el agente. No publiques su enlace, el QR, la carpeta de configuración ni registros que contengan claves. No habilites reenvío de puertos ni una dirección pública.
+
+- El panel escucha solo en 127.0.0.1:47370. Una clave aleatoria cambia al arrancar. El teléfono utiliza HTTPS en una IPv4 privada, puerto 47371. No necesita acceso al puerto de la IA.
+- El QR contiene la dirección, la huella SHA-256 y un secreto de un solo uso válido durante 60 segundos. Una solicitud de vinculación requiere aprobación local en los siguientes 60 segundos. Comprueba el código de seis dígitos y la identidad física del teléfono.
+- Cada teléfono crea una credencial aleatoria de 256 bits y el agente guarda su resumen. Android protege la credencial con Android Keystore. El código de iOS usa Keychain. La versión web usa almacenamiento local del navegador. Revoca el teléfono desde el panel si lo pierdes, si compartes su navegador o si se borra la aplicación.
+- Las apps nativas comparan el certificado con la huella del QR. En el navegador, el certificado es autofirmado y no hay validación automática de la huella por la app. Si el navegador muestra un aviso y no puedes verificar el certificado con el panel, detente y usa un cliente nativo. No desactives las protecciones TLS del sistema.
+- El modelo recibe texto y alias de carpetas autorizadas. Puede equivocarse. Revisa la propuesta antes de confirmar. Las acciones se limitan a solicitar al explorador que muestre una carpeta autorizada. Los accesos directos se ejecutan al tocarlos. El agente nunca interpreta una orden de terminal enviada por el modelo o el teléfono.
+- El sistema vuelve a comprobar la identidad de la carpeta al ejecutar. Evita montajes externos y directorios modificables por terceros. Queda un intervalo entre comprobar la ruta y pasarla al explorador. Tras un reinicio revisa las rutas antes de activar el agente. No se protege frente a procesos maliciosos con acceso a la misma cuenta local.
+- El bloqueo se comprueba según el sistema y puede depender del entorno de escritorio. Si Linux no informa una sesión gráfica activa y desbloqueada, el agente vuelve a pausa. Pausa manualmente antes de alejarte de la PC.
+- El agente conserva en memoria hasta 50 eventos y 512 resultados recientes para deduplicar solicitudes. No conserva el contenido de órdenes. El proveedor de IA puede tener su propia política de registros.
+- Las solicitudes de inferencia expiran y los botones siguen disponibles si la IA está caída. Comprueba que el proveedor procese localmente el modelo escogido. Un servidor en localhost puede reenviar información si se lo configura así.
+
+Para comunicar una incidencia, usa el canal privado de seguridad del repositorio cuando esté habilitado. No adjuntes datos personales ni credenciales en una incidencia pública.

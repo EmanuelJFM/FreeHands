@@ -1,0 +1,97 @@
+name: FreeHands beta
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            label: linux-x64
+          - os: windows-2025
+            label: windows-x64
+          - os: macos-15
+            label: macos-arm64
+          - os: macos-15-intel
+            label: macos-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup update stable --no-self-update
+      - run: rustup default stable
+      - run: rustup component add clippy rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: cargo build --locked --release
+      - if: runner.os == 'Linux'
+        run: |
+          FREEHANDS_BIN=target/release/freehands LONG_TEST=1 python3 tests/e2e.py
+          scripts/linux.sh
+          cp target/release/freehands dist/FreeHands-linux-x64
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist
+          Copy-Item target/release/freehands.exe dist/FreeHands-windows-x64.exe
+          ./dist/FreeHands-windows-x64.exe --version
+      - if: runner.os == 'macOS'
+        run: |
+          mkdir -p dist target/macos
+          cp target/release/freehands target/macos/FreeHands.command
+          target/macos/FreeHands.command --version
+          hdiutil create -volname FreeHands -srcfolder target/macos -format UDZO "dist/FreeHands-${{ matrix.label }}.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta-${{ matrix.label }}
+          path: dist/*
+          if-no-files-found: error
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - run: scripts/android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta-android
+          path: dist/*.apk
+          if-no-files-found: error
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: brew install xcodegen
+      - run: scripts/ios.sh
+  draft:
+    needs: [desktop, android, ios]
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: beta-*
+          path: dist
+          merge-multiple: true
+      - run: |
+          cd dist
+          sha256sum FreeHands* > SHA256SUMS
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease --title "FreeHands $TAG" --notes "Test builds. Android uses a temporary signing key. No iOS distribution certificate." FreeHands* SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}

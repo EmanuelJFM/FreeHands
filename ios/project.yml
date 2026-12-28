@@ -1,0 +1,23 @@
+name: FreeHands
+options:
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  FreeHands:
+    type: application
+    platform: iOS
+    sources:
+      - Main.swift
+      - path: Assets
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.freehands.beta
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSCameraUsageDescription: Escanea el QR de tu PC para vincular este iPhone.
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Conecta con tu computadora en la red privada.
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"

@@ -1,0 +1,11 @@
+target/
+dist/
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+.DS_Store
+__pycache__/
+*.xcodeproj/
+ios/Assets/
+*.o
