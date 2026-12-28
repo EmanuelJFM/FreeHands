@@ -23,7 +23,7 @@ jobs:
             label: macos-x64
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - run: rustup update stable --no-self-update
@@ -50,7 +50,7 @@ jobs:
           cp target/release/freehands target/macos/FreeHands.command
           target/macos/FreeHands.command --version
           hdiutil create -volname FreeHands -srcfolder target/macos -format UDZO "dist/FreeHands-${{ matrix.label }}.dmg"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: beta-${{ matrix.label }}
           path: dist/*
@@ -58,12 +58,16 @@ jobs:
   android:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Ensure Android SDK 35 is present
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
       - run: scripts/android.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: beta-android
           path: dist/*.apk
@@ -71,7 +75,7 @@ jobs:
   ios:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - run: brew install xcodegen
@@ -83,7 +87,7 @@ jobs:
       contents: write
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: beta-*
           path: dist
@@ -91,6 +95,10 @@ jobs:
       - run: |
           cd dist
           sha256sum FreeHands* > SHA256SUMS
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release already exists. Leaving its assets untouched."
+            exit 0
+          fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease --title "FreeHands $TAG" --notes "Test builds. Android uses a temporary signing key. No iOS distribution certificate." FreeHands* SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}
