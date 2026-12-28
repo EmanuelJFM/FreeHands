@@ -305,3 +305,92 @@ footer {
 .mobile input {
   font-size: 16px;
 }
+#media {
+  background: #143d34;
+  color: #fcfff9;
+  border-color: #143d34;
+}
+.media-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.media-title svg {
+  color: #c5f773;
+}
+.media-title h2 {
+  margin: 0;
+}
+#media fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+#media legend {
+  font-size: 13px;
+  color: #c1d9d1;
+  padding: 0 0 6px;
+}
+#media fieldset:not([hidden]) + fieldset {
+  margin-top: 16px;
+}
+#media button {
+  background: #285247;
+  color: white;
+  margin: 0;
+  padding: 12px 0;
+  line-height: 1.25;
+  border: none;
+  font-size: 14px;
+  min-height: 44px;
+}
+#media button:active {
+  background: #467667;
+}
+#media .tracks,
+#media .levels,
+#media .sound {
+  display: grid;
+  gap: 6px;
+}
+#media .tracks {
+  grid-template-columns: 1fr 1.22fr 1fr 1fr;
+}
+#media .tracks button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: clamp(10px, 2.9vw, 13px);
+}
+#media .tracks svg {
+  height: 22px;
+  width: 22px;
+  fill: currentColor;
+}
+#media .levels {
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 12px;
+}
+#media .sound {
+  grid-template-columns: 1fr 1fr;
+}
+#media input {
+  accent-color: #c5f773;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+#media #set-volume {
+  background: #c5f773;
+  color: #12352b;
+  margin: 10px 0;
+  font-weight: 700;
+}
+#media-notice {
+  margin-top: 14px;
+  color: #edffe7;
+  font-size: 14px;
+}

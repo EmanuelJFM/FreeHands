@@ -1,17 +1,17 @@
-# FreeHands · 0.1.0-beta.1
+# FreeHands · 0.2.0-alpha.1
 
-Abre una carpeta de tu computadora desde el celular. Toca un acceso directo o escribe «Abre Descargas» y comprueba el destino antes de confirmar. La PC ejecuta el modelo local y conserva las rutas. Cada teléfono tiene sus propios permisos.
+Controla el audio de tu PC y abre carpetas desde el celular. Usa los botones o escribe «Pon el volumen al 40 %», «Pausa la música» o «Abre Descargas». El agente Rust comprueba los permisos de cada teléfono. La IA local es opcional para los controles multimedia básicos.
 
-**Beta técnica para redes privadas de confianza.** El agente arranca en pausa. La instalación no activa un servicio permanente. Las acciones se limitan a mostrar carpetas ya registradas en el explorador del equipo. Lee [las limitaciones y medidas de seguridad](SECURITY.md) antes de vincular dispositivos y revisa [qué se ha probado](docs/VALIDACION.md).
+**Versión preliminar para redes privadas de confianza.** El agente arranca en pausa y se cierra con la terminal. Actualiza el agente y el cliente móvil juntos. Si usas el navegador, recarga la página. Las autorizaciones multimedia empiezan desactivadas, también para los teléfonos vinculados en la beta anterior. Lee [las medidas de seguridad](SECURITY.md) y la [guía de audio y pruebas](docs/MULTIMEDIA.md).
 
 ## Primera conexión
 
 1. Ejecuta el agente de tu sistema en la cuenta que usas a diario. Mantén abierta la terminal mientras uses FreeHands. Se abrirá el panel web privado. Si el navegador no se abre, copia la dirección que empieza por `http://127.0.0.1:47370/#` de la terminal al navegador de esa PC.
-2. En **Carpetas disponibles**, usa **Usar Descargas** o escribe un alias y una ruta local absoluta. Pulsa **Agregar**, después **Activar** y **Probar**. Verifica visualmente que se abra la carpeta. Para la primera prueba puedes crear una carpeta vacía.
+2. Pulsa **Activar**. Si solo quieres controlar el audio, pasa al siguiente paso. Para probar carpetas, en **Carpetas disponibles**, usa **Usar Descargas** o escribe un alias y una ruta local absoluta. Pulsa **Agregar** y **Probar**. Verifica visualmente que se abra la carpeta. Para la primera prueba puedes crear una carpeta vacía.
 3. Conecta ambos dispositivos a la misma red privada. En la PC pulsa **Vincular teléfono**. En Android abre la aplicación, pulsa **Escanear QR** y usa el código de la PC. También puedes pegar el enlace de la invitación en la aplicación. La invitación vence en 60 segundos.
-4. Pulsa **Solicitar acceso** en el móvil. Compara los seis dígitos y aprueba en la PC solo si coinciden. Marca **Descargas** debajo del teléfono autorizado. Inicialmente los teléfonos no tienen acceso a ninguna carpeta.
-5. Toca **Descargas** en el teléfono. Comprueba el resultado en la PC. La respuesta «Solicitud enviada» significa que se inició el programa de apertura. El agente no observa la pantalla.
-6. Para usar órdenes escritas, configura el modelo siguiendo el apartado siguiente. Para cortar el acceso, pulsa **Pausar**, **Revocar** o cierra el agente con Ctrl+C.
+4. Pulsa **Solicitar acceso** en el móvil. Compara los seis dígitos y aprueba en la PC solo si coinciden. En **Teléfonos**, marca **Volumen y silencio**, **Reproducción y pistas** o una carpeta bajo el teléfono que acabas de aprobar. Cada permiso es independiente.
+5. En el teléfono, prueba **Fijar al 20 %** con el deslizador o toca una carpeta autorizada. Comprueba el resultado en la PC. La respuesta «Solicitud enviada» significa que se inició el programa de apertura. El agente no observa la pantalla.
+6. Para probar texto sin modelo, escribe «Pausa la música» y confirma la propuesta. Para abrir carpetas por texto o interpretar otras frases, configura la IA local. Para cortar el acceso, pulsa **Pausar**, **Revocar** o cierra el agente con Ctrl+C.
 
 ### Paquetes de prueba
 
@@ -41,7 +41,7 @@ En **Inteligencia local**, selecciona el proveedor, pulsa **Buscar modelos** y l
 - Si la terminal muestra `127.0.0.1:47371`, reinicia el agente con `--ip` y la IPv4 privada de la PC, por ejemplo `freehands --ip 192.168.1.25`. La dirección de la PC debe pertenecer a la red del teléfono. Usa una red que permita comunicación entre sus clientes.
 - Si el sistema solicita acceso de red, limítalo a la red privada. No abras el puerto en el router. La app móvil necesita el puerto TCP 47371 de la PC, nunca el del panel ni el de la IA.
 - Si la IP de la PC cambia, vincula el teléfono otra vez y revoca el registro anterior. El certificado se genera de nuevo al cambiar la dirección.
-- Si el agente vuelve a pausa, revisa que la sesión gráfica esté activa y desbloqueada. En Linux utiliza `loginctl show-session self -p Type -p Active -p LockedHint -p Remote`. Los equipos sin escritorio utilizable pueden probar el flujo con `freehands --demo`. Ese modo usa una configuración independiente y simula la apertura.
+- Si el agente vuelve a pausa, revisa que la sesión gráfica esté activa y desbloqueada. En Linux utiliza `loginctl show-session self -p Type -p Active -p LockedHint -p Remote`. Los equipos sin escritorio utilizable pueden probar el flujo con `freehands --demo`. Ese modo usa una configuración independiente y simula las acciones sin modificar la PC.
 - Para restablecer todo, cierra el agente y aparta su carpeta de configuración. Se encuentra en `%APPDATA%\\FreeHands`, `~/Library/Application Support/FreeHands` o `$XDG_CONFIG_HOME/FreeHands` (habitualmente `~/.config/FreeHands`). Protege esos archivos como credenciales. No los agregues a Git.
 
 ## Compilar y probar
@@ -72,8 +72,8 @@ python3 tests/latency.py
 
 ## Organización
 
-El núcleo Rust usa Axum, Tokio, rustls y un catálogo cerrado de acciones. Los clientes móviles comparten HTML, CSS y JavaScript. Los adaptadores de Android e iOS usan Java y Swift para cámara, almacenamiento protegido y verificación del certificado. La comunicación utiliza solicitudes HTTPS y consultas de estado periódicas. La beta evita instalar un servidor web externo.
+El núcleo Rust usa Axum, Tokio, rustls y un catálogo cerrado de acciones. Los clientes móviles comparten HTML, CSS y JavaScript. Los adaptadores de Android e iOS usan Java y Swift para cámara, almacenamiento protegido y verificación del certificado. La comunicación utiliza solicitudes HTTPS y consultas de estado periódicas. El agente evita instalar un servidor web externo.
 
-- [Plan inicial](docs/PLAN.md) y [resultado por fase](docs/VALIDACION.md).
+- [Plan inicial](docs/PLAN.md) y [validación de la beta 0.1](docs/VALIDACION.md).
 - [Contribuir](CONTRIBUTING.md) y [seguridad](SECURITY.md).
 - Código del proyecto bajo [MIT](LICENSE). El lector de Android usa ZXing Core 3.5.3 bajo [Apache 2.0](docs/ZXing-Apache-2.0.txt). Cada dependencia y modelo conserva su propia licencia.

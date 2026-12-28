@@ -29,10 +29,28 @@ class FakeAI(BaseHTTPRequestHandler):
         user = json.loads(data["messages"][-1]["content"])
         assert set(user) == {"available_id_and_alias", "request"}
         name = user["request"]
+        folders = user["available_id_and_alias"]
         intent = {
             "intent": "open_folder",
-            "folder_id": user["available_id_and_alias"][0][0],
+            "folder_id": folders[0][0] if folders else "invalid",
         }
+        if name == "Escuchar el tema siguiente":
+            assert not folders
+            intent = {"intent": "media", "command": {"action": "next"}}
+        if name == "Abre mi carpeta":
+            schema = data["format"] if "format" in data else data["response_format"]["json_schema"]["schema"]
+            assert '"media"' not in json.dumps(schema)
+            intent = {"intent": "media", "command": {"action": "play"}}
+        if name in ["music", "not allowed", "bad volume"]:
+            command = (
+                {"action": "play"}
+                if name == "music"
+                else {
+                    "action": "set_volume",
+                    "percent": 101 if name == "bad volume" else 43,
+                }
+            )
+            intent = {"intent": "media", "command": command}
         if name == "otro":
             intent["folder_id"] = "not-granted"
         if name == "extra":
@@ -146,6 +164,80 @@ class Suite(TestCase):
         self.assertEqual(self.call(token, "status")["folders"], [])
         return token, p["id"]
 
+    def test_media(self):
+        t, d = self.pair()
+        other, d2 = self.pair()
+
+        def grant(permission, value=True):
+            self.admin("media_grant", id=d, permission=permission, value=value)
+
+        def send(action, code=200, request=None, **params):
+            return self.call(
+                t,
+                "media",
+                code,
+                command={"action": action, **params},
+                request=request or secrets.token_hex(16),
+            )
+
+        try:
+            self.assertEqual(
+                self.call(t, "status")["media"], {"volume": False, "playback": False}
+            )
+            send("pause", 403)
+            grant("volume")
+            self.admin("pause", value=True)
+            send("mute", 423)
+            self.admin("pause", value=False)
+            send("pause", 403)
+            send("set_volume", 400, percent=101)
+            send("set_volume", 422, percent=-1)
+            send("set_volume", 422, percent="20")
+            send("mute", 422, percent=1)
+            send("anything", 422)
+            send("play", 422, extra="unknown")
+            send("mute", 400, request="bad")
+            self.call(other, "media", 403, command={"action": "mute"}, request="a" * 32)
+            for pct in [0, 47, 100]:
+                self.assertIn(f"{pct} %", send("set_volume", percent=pct)["name"])
+            for a in ["volume_up", "volume_down", "mute", "unmute"]:
+                self.assertEqual(send(a)["status"], "simulated")
+            self.call(t, "ask", 400, text="Pon el volumen al 101 %")
+            text = self.call(t, "ask", text="Pon el volumen al 40 %")
+            self.assertEqual(text["kind"], "media")
+            self.assertIn("40 %", text["name"])
+            self.call(t, "confirm", request="7" * 32, proposal=text["proposal"])
+            grant("playback")
+            self.admin("clear")
+            for _ in range(2):
+                send("next", request="e" * 32)
+            self.assertEqual(len(self.admin("status")["history"]), 1)
+            send("previous", 400, request="e" * 32)
+            for a in ["previous", "play", "pause"]:
+                send(a)
+            self.admin("configure", engine="ollama", model="test")
+            self.call(t, "ask", 400, text="bad volume")
+            grant("volume", False)
+            send("mute", 403)
+            self.call(t, "ask", 403, text="not allowed")
+            p = self.call(t, "ask", text="music")
+            self.assertEqual(p["name"], "Reproducir")
+            self.call(other, "confirm", 400, proposal=p["proposal"], request="9" * 32)
+            grant("playback", False)
+            self.call(t, "confirm", 400, proposal=p["proposal"], request="9" * 32)
+            send("play", 403)
+            grant("playback")
+            offered = self.call(t, "ask", text="Pausa la música")
+            self.call(t, "cancel")
+            self.call(t, "confirm", 400, proposal=offered["proposal"], request="8" * 32)
+            self.admin("revoke", id=d)
+            send("next", 403)
+        finally:
+            self.admin("revoke", id=d2)
+            self.admin("revoke", id=d)
+            self.admin("clear")
+            self.admin("pause", value=True)
+
     def test_policy(self):
         self.call("invalid", "status", 403, admin=True)
         self.call(self.key, "status", 403)
@@ -166,6 +258,11 @@ class Suite(TestCase):
         for engine in ["ollama", "lmstudio"]:
             self.assertEqual(self.admin("models", engine=engine)["models"], ["test"])
             self.admin("configure", engine=engine, model="test")
+            self.admin("media_grant", id=d, permission="playback", value=True)
+            self.call(t, "ask", 400, text="Abre mi carpeta")
+            music = self.call(t, "ask", text="Escuchar el tema siguiente")
+            self.assertEqual(music["name"], "Siguiente pista")
+            self.admin("media_grant", id=d, permission="playback", value=False)
             self.call(t, "ask", 403, text="otro")
             self.call(t, "ask", 503, text="extra")
             for string in ["unsupported", "clarify"]:

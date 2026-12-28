@@ -104,6 +104,7 @@ function render(s) {
   }
   const key = JSON.stringify(s);
   if (key === serial && view === "connected") return;
+  if (serial) clearProposal();
   serial = key;
   show("connected");
   pc = s.name;
@@ -112,7 +113,20 @@ function render(s) {
   el("warning").hidden = !s.demo && !s.paused;
   el("warning").textContent = s.paused
     ? "Activa el agente en tu PC para continuar."
-    : "Simulación. No se abrirán carpetas.";
+    : "Simulación. La PC no ejecutará las acciones.";
+  const volume = !!s.media?.volume,
+    playback = !!s.media?.playback;
+  const hasMedia = volume || playback;
+  el("media").hidden = !hasMedia;
+  el("volume").hidden = !volume;
+  el("transport").hidden = !playback;
+  el("volume").disabled = el("transport").disabled = s.paused;
+  el("folders-panel").hidden = !s.folders.length && hasMedia;
+  el("question").placeholder = volume
+    ? "Pon el volumen al 40 %"
+    : playback
+      ? "Pausa la música"
+      : "Abre Descargas";
   if (s.paused) clearProposal();
   el("choices").replaceChildren(
     ...s.folders.map(([folder, name]) => {
@@ -128,8 +142,12 @@ function render(s) {
     el("choices").textContent =
       "Activa una carpeta para este teléfono desde el panel de la PC.";
   el("model").textContent =
-    s.model || "Sin modelo. Puedes usar los accesos directos.";
-  el("ask").disabled = !s.model || s.paused || !s.folders.length;
+    s.model ||
+    (hasMedia
+      ? "Las órdenes multimedia básicas funcionan sin modelo."
+      : "Sin modelo. Puedes usar los accesos directos.");
+  el("ask").disabled =
+    s.paused || (!hasMedia && (!s.model || !s.folders.length));
 }
 async function poll() {
   if (!paired || busy) return;
@@ -169,6 +187,13 @@ function reset() {
 async function action(op, data = {}) {
   if (busy) return;
   busy = true;
+  el("media-notice").hidden = true;
+  const feedback = (message) => {
+    if (op === "media") {
+      el("media-notice").textContent = message;
+      el("media-notice").hidden = false;
+    } else notify(message);
+  };
   notify(op === "ask" ? "Interpretando en tu PC…" : "");
   clearProposal();
   try {
@@ -183,7 +208,7 @@ async function action(op, data = {}) {
     }
     if (op === "forget") reset();
     if (r.status === "simulated" || r.status === "dispatched")
-      notify(
+      feedback(
         (r.status === "simulated"
           ? "Simulación correcta · "
           : "Solicitud enviada · ") + r.name,
@@ -192,7 +217,10 @@ async function action(op, data = {}) {
       proposal = r.proposal;
       el("proposal").hidden = false;
       el("proposal").scrollIntoView({ block: "nearest" });
-      el("target").textContent = "¿Abrir " + r.name + " en " + pc + "?";
+      const verb = r.kind === "media" ? r.name : "Abrir " + r.name;
+      el("target").textContent = "¿" + verb + " en " + pc + "?";
+      el("confirm").textContent =
+        r.kind === "media" ? "Confirmar acción" : "Confirmar apertura";
       setTimeout(() => {
         if (proposal === r.proposal) {
           clearProposal();
@@ -200,16 +228,27 @@ async function action(op, data = {}) {
         }
       }, 30000);
     }
-    if (r.status === "unsupported")
-      notify("Por ahora solo puedo abrir carpetas autorizadas.");
+    if (r.status === "unsupported") notify("Esa acción no está disponible.");
     if (r.status === "clarify")
-      notify("Selecciona la carpeta en los accesos directos.");
+      notify(
+        "Elige una acción con los botones o escribe una orden más precisa.",
+      );
   } catch (e) {
-    notify(e.message || "Resultado desconocido. Revisa la PC.");
+    feedback(e.message || "Resultado desconocido. Revisa la PC.");
   } finally {
     busy = false;
   }
 }
+function media(command) {
+  action("media", { command, request: token(16) });
+}
+for (const button of document.querySelectorAll("[data-command]")) {
+  button.onclick = () => media({ action: button.dataset.command });
+}
+el("level").oninput = () =>
+  (el("set-volume").textContent = "Fijar al " + el("level").value + " %");
+el("set-volume").onclick = () =>
+  media({ action: "set_volume", percent: Number(el("level").value) });
 el("pair").onclick = () => {
   link = el("link").value.trim();
   const m =

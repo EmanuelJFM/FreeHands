@@ -8,7 +8,7 @@
   ><link rel="stylesheet" href="style.css" />
   <body class="mobile">
     <header>
-      <div class="brand"><b>✳</b> FreeHands <small>BETA</small></div>
+      <div class="brand"><b>✳</b> FreeHands <small>ALPHA</small></div>
       <span id="status">Sin vincular</span>
     </header>
     <main>
@@ -42,8 +42,8 @@
         <section>
           <strong id="number"></strong>
           <p>
-            Si coincide con el panel de la PC, aprueba este teléfono y marca las
-            carpetas permitidas.
+            Si coincide con el panel de la PC, aprueba este teléfono y elige sus
+            permisos.
           </p>
         </section>
       </div>
@@ -51,13 +51,77 @@
         <label>EQUIPO VINCULADO</label>
         <h1 id="name"></h1>
         <div id="warning" class="notice" hidden></div>
-        <section>
+        <section id="media" hidden>
+          <div class="media-title">
+            <h2>Multimedia</h2>
+            <svg viewBox="0 0 36 24" width="36" height="24" aria-hidden="true">
+              <path
+                d="M3 10v4 M9 5v14 M15 2v20 M21 9v6 M27 5v14 M33 10v4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+              />
+            </svg>
+          </div>
+          <fieldset id="transport" hidden>
+            <legend>Reproducción</legend>
+            <div class="tracks">
+              <button data-command="previous" aria-label="Pista anterior">
+                <svg viewBox="0 0 24 24">
+                  <path d="M5 5h2v14H5zM19 5v14L8 12z" /></svg
+                >Anterior
+              </button>
+              <button data-command="play">
+                <svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z" /></svg
+                >Reproducir
+              </button>
+              <button data-command="pause">
+                <svg viewBox="0 0 24 24">
+                  <path d="M5 5h5v14H5zM14 5h5v14h-5z" /></svg
+                >Pausar
+              </button>
+              <button data-command="next" aria-label="Pista siguiente">
+                <svg viewBox="0 0 24 24">
+                  <path d="M17 5h2v14h-2zM5 5v14l11-7z" /></svg
+                >Siguiente
+              </button>
+            </div>
+          </fieldset>
+          <fieldset id="volume" hidden>
+            <legend>Volumen de la PC</legend>
+            <div class="levels">
+              <button data-command="volume_down" aria-label="Bajar 5 puntos">
+                −5
+              </button>
+              <input
+                id="level"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="35"
+                aria-label="Volumen a aplicar"
+              />
+              <button data-command="volume_up" aria-label="Subir 5 puntos">
+                +5
+              </button>
+            </div>
+            <button id="set-volume">Fijar al 35 %</button>
+            <div class="sound">
+              <button data-command="mute">Silenciar</button
+              ><button data-command="unmute">Activar sonido</button>
+            </div>
+          </fieldset>
+          <div role="status" id="media-notice" hidden></div>
+        </section>
+        <section id="folders-panel">
           <label>ACCESOS DIRECTOS</label>
           <h2>Abrir en mi PC</h2>
           <div id="choices"></div>
         </section>
         <section>
-          <label>IA LOCAL</label>
+          <label>ÓRDENES LOCALES</label>
           <h2>Pide una acción</h2>
           <p id="model"></p>
           <form id="chat">
@@ -80,7 +144,7 @@
       <p id="message" role="status" aria-live="polite"></p>
       <button id="forget" hidden class="ghost">Desvincular</button
       ><button id="reset" hidden class="ghost">Olvidar en este teléfono</button>
-      <footer>Solo en tu red · FreeHands 0.1.0-beta.1</footer>
+      <footer>Solo en tu red · FreeHands 0.2.0-alpha.1</footer>
     </main>
     <script src="app.js"></script>
   </body>

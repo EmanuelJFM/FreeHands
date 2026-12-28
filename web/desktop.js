@@ -43,6 +43,8 @@ async function action(op, data = {}, callback) {
     if (callback) callback(result);
     await refresh();
   } catch (e) {
+    last = "";
+    await refresh();
     msg(e.message);
   } finally {
     busy = false;
@@ -79,12 +81,35 @@ function render(s) {
         node("h3", d.name),
         node("p", (d.online ? "Conectado" : "Sin conexión") + " · " + d.id),
       );
+      box.append(node("h3", "Multimedia"));
+      for (const [permission, title] of [
+        ["volume", "Volumen y silencio"],
+        ["playback", "Reproducción y pistas"],
+      ]) {
+        const row = node("label", "", "check");
+        const check = node("input", "");
+        check.type = "checkbox";
+        check.dataset.permission = permission;
+        check.checked = d.media[permission];
+        check.onchange = () => {
+          if (busy) {
+            check.checked = !check.checked;
+            return;
+          }
+          check.disabled = true;
+          action("media_grant", { id: d.id, permission, value: check.checked });
+        };
+        row.append(check, document.createTextNode(title));
+        box.append(row);
+      }
+      box.append(node("h3", "Carpetas"));
       if (!s.folders.length)
         box.append(node("p", "Agrega una carpeta para habilitarla aquí."));
       for (const f of s.folders) {
         const l = node("label", "", "check"),
           c = node("input", "");
         c.type = "checkbox";
+        c.dataset.permission = "folder";
         c.checked = d.grants.includes(f.id);
         c.onchange = () => {
           if (busy) {
@@ -126,14 +151,15 @@ function render(s) {
           " · " +
           v.device +
           " · " +
-          (v.status === "simulated"
-            ? "Apertura simulada"
-            : "Apertura solicitada"),
+          (v.action === "media"
+            ? (v.status === "simulated" ? "Simulación · " : "") + v.detail
+            : v.status === "simulated"
+              ? "Apertura simulada"
+              : "Apertura solicitada"),
       ),
     ),
   );
-  if (!s.history.length)
-    el("history").textContent = "Todavía no hay aperturas.";
+  if (!s.history.length) el("history").textContent = "Todavía no hay acciones.";
 }
 async function refresh() {
   try {

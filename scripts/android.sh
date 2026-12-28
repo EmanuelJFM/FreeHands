@@ -21,5 +21,5 @@ if [[ ! -f "$key" && -z "${ANDROID_KEYSTORE:-}" ]]; then
  keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias beta -keyalg RSA -keysize 3072 -dname "CN=FreeHands Local Test" -validity 365
 fi
 export FH_STORE_PASS="${FH_STORE_PASS:-android}"
-"$bt/apksigner" sign --ks "$key" --ks-pass env:FH_STORE_PASS --out dist/FreeHands-beta.apk "$out/aligned.apk"
-"$bt/apksigner" verify --verbose dist/FreeHands-beta.apk
+"$bt/apksigner" sign --ks "$key" --ks-pass env:FH_STORE_PASS --out dist/FreeHands-android.apk "$out/aligned.apk"
+"$bt/apksigner" verify --verbose dist/FreeHands-android.apk

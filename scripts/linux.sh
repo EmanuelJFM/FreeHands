@@ -25,14 +25,20 @@ cp "$app/freehands.desktop" "$deb/usr/share/applications/"
 cp "$app/freehands.svg" "$deb/usr/share/icons/hicolor/scalable/apps/"
 cat > "$deb/DEBIAN/control" <<'DEB'
 Package: freehands
-Version: 0.1.0~beta1
+Version: 0.2.0~alpha1
 Architecture: amd64
 Maintainer: FreeHands contributors <freehands@users.noreply.github.com>
 Depends: libc6 (>= 2.39), xdg-utils, systemd
+Recommends: playerctl, pulseaudio-utils | wireplumber
 Description: FreeHands local assistant for a paired phone
- Opens approved folders in a local graphical session.
+ Controls audio and opens approved folders in a local graphical session.
 DEB
 dpkg-deb --root-owner-group --build "$deb" dist/FreeHands-linux-x64.deb
 if [[ -n "${APPIMAGETOOL:-}" ]]; then
+ if command -v rsvg-convert >/dev/null; then
+   rsvg-convert "$app/freehands.svg" -o "$app/freehands.png"
+ elif command -v cairosvg >/dev/null; then
+   cairosvg "$app/freehands.svg" -o "$app/freehands.png"
+ fi
  ARCH=x86_64 "$APPIMAGETOOL" --runtime-file "${APPIMAGE_RUNTIME:?Define APPIMAGE_RUNTIME}" "$app" dist/FreeHands-linux-x64.AppImage
 fi

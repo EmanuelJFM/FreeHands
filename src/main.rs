@@ -1,4 +1,5 @@
 mod ai;
+mod media;
 mod platform;
 use anyhow::{Context, Result, ensure};
 use axum::{
@@ -68,6 +69,8 @@ struct Device {
     name: String,
     hash: String,
     grants: HashSet<String>,
+    #[serde(default)]
+    media: media::Permissions,
 }
 #[derive(Clone, Serialize, Deserialize)]
 struct Folder {
@@ -87,9 +90,14 @@ struct Pending {
     code: String,
     expires: Instant,
 }
+#[derive(Clone, PartialEq, Eq)]
+enum Action {
+    Folder(String),
+    Media(media::Command),
+}
 struct Proposal {
     id: String,
-    folder: String,
+    action: Action,
     expires: Instant,
 }
 struct Agent {
@@ -104,12 +112,14 @@ struct Agent {
     pending: Option<Pending>,
     handles: HashMap<String, Handle>,
     proposals: HashMap<String, Proposal>,
-    seen: VecDeque<(String, String, Value)>,
+    seen: VecDeque<(String, String, Action, Value)>,
     history: VecDeque<Value>,
     gate: Arc<Semaphore>,
     epoch: u64,
     online: HashMap<String, Instant>,
     last_open: HashMap<String, Instant>,
+    media_gate: Arc<Semaphore>,
+    last_media: Option<Instant>,
 }
 impl Agent {
     fn commit(&mut self, cfg: Config) -> Api {
@@ -146,17 +156,68 @@ impl Agent {
             .map(|f| (f.id.clone(), f.name.clone()))
             .collect()
     }
-    fn execute(&mut self, d: &Device, folder: &str, request: &str) -> Api {
+    fn replay(
+        &self,
+        d: &Device,
+        action: &Action,
+        request: &str,
+    ) -> Result<Option<Value>, (StatusCode, &'static str)> {
         if request.len() != 32 || !request.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(INVALID);
         }
-        if let Some((_, _, r)) = self
+        if let Some((_, _, original, r)) = self
             .seen
             .iter()
-            .find(|(owner, id, _)| owner == &d.id && id == request)
+            .find(|(owner, id, _, _)| owner == &d.id && id == request)
         {
-            return Ok(Json(r.clone()));
+            if original != action {
+                return Err(INVALID);
+            }
+            return Ok(Some(r.clone()));
         }
+        Ok(None)
+    }
+    fn record(&mut self, d: &Device, request: &str, action: Action, name: &str) -> Api {
+        let kind = match &action {
+            Action::Folder(_) => "open_folder",
+            Action::Media(_) => "media",
+        };
+        let result =
+            json!({"status":if self.demo{"simulated"}else{"dispatched"},"name":name,"kind":kind});
+        self.seen
+            .push_back((d.id.clone(), request.into(), action, result.clone()));
+        if self.seen.len() > 512 {
+            self.seen.pop_front();
+        }
+        let at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        self.history.push_front(json!({"at":at,"device":d.id,"action":kind,"detail":if kind=="media"{name}else{""},"status":result["status"]}));
+        self.history.truncate(50);
+        Ok(Json(result))
+    }
+    fn propose_media(&mut self, d: &Device, cmd: media::Command) -> Api {
+        if !d.media.allowed(cmd) {
+            return Err(DENIED);
+        }
+        if !cmd.valid() {
+            return Err(INVALID);
+        }
+        let id = token();
+        self.proposals.insert(
+            d.id.clone(),
+            Proposal {
+                id: id.clone(),
+                action: Action::Media(cmd),
+                expires: Instant::now() + Duration::from_secs(30),
+            },
+        );
+        Ok(Json(
+            json!({"status":"confirm","kind":"media","name":cmd.label(),"proposal":id}),
+        ))
+    }
+    fn execute(&mut self, d: &Device, folder: &str, request: &str) -> Api {
         let f = self
             .cfg
             .folders
@@ -165,6 +226,10 @@ impl Agent {
             .ok_or(DENIED)?;
         if !self.active() {
             return Err(PAUSED);
+        }
+        let action = Action::Folder(folder.into());
+        if let Some(result) = self.replay(d, &action, request)? {
+            return Ok(Json(result));
         }
         let handle = Handle::from_path(&f.path).map_err(|_| DENIED)?;
         if self.handles.get(folder) != Some(&handle)
@@ -192,16 +257,53 @@ impl Agent {
                 )
             })?;
         }
-        let result = json!({"status":if self.demo{"simulated"}else{"dispatched"},"name":f.name});
-        self.seen
-            .push_back((d.id.clone(), request.into(), result.clone()));
-        if self.seen.len() > 512 {
-            self.seen.pop_front();
-        }
-        self.history.push_front(json!({"at":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs(),"device":d.id,"action":"open_folder","status":result["status"]}));
-        self.history.truncate(50);
-        Ok(Json(result))
+        let name = f.name.clone();
+        self.record(d, request, action, &name)
     }
+}
+
+// Serialize media commands without keeping the administrative lock while the OS responds.
+// Nothing is queued for later playback. A concurrent request is rejected immediately.
+async fn execute_media(
+    state: &Shared,
+    mut a: tokio::sync::MutexGuard<'_, Agent>,
+    d: &Device,
+    cmd: media::Command,
+    request: &str,
+) -> Api {
+    if !d.media.allowed(cmd) {
+        return Err(DENIED);
+    }
+    if !cmd.valid() {
+        return Err(INVALID);
+    }
+    if !a.active() {
+        return Err(PAUSED);
+    }
+    let action = Action::Media(cmd);
+    if let Some(result) = a.replay(d, &action, request)? {
+        return Ok(Json(result));
+    }
+    let label = cmd.label();
+    if a.demo {
+        return a.record(d, request, action, &label);
+    }
+    let busy = (
+        StatusCode::TOO_MANY_REQUESTS,
+        "Espera a que termine la acción multimedia",
+    );
+    if a.last_media
+        .is_some_and(|last| last.elapsed() < Duration::from_millis(180))
+    {
+        return Err(busy);
+    }
+    let _guard = a.media_gate.clone().try_acquire_owned().map_err(|_| busy)?;
+    a.last_media = Some(Instant::now());
+    drop(a);
+    media::apply(cmd)
+        .await
+        .map_err(|msg| (StatusCode::SERVICE_UNAVAILABLE, msg))?;
+    state.lock().await.record(d, request, action, &label)
 }
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
@@ -214,6 +316,11 @@ enum Admin {
     Reject,
     Revoke {
         id: String,
+    },
+    MediaGrant {
+        id: String,
+        permission: media::Permission,
+        value: bool,
     },
     Grant {
         id: String,
@@ -254,7 +361,7 @@ async fn admin(State(state): State<Shared>, h: HeaderMap, Json(op): Json<Admin>)
     let mut cfg = a.cfg.clone();
     match op {
         Admin::Status => {
-            let devices:Vec<_>=cfg.devices.iter().map(|d|json!({"id":d.id,"name":d.name,"grants":d.grants,"online":a.online.get(&d.id).is_some_and(|t|t.elapsed().as_secs()<14)})).collect();
+            let devices:Vec<_>=cfg.devices.iter().map(|d|json!({"id":d.id,"name":d.name,"grants":d.grants,"media":d.media,"online":a.online.get(&d.id).is_some_and(|t|t.elapsed().as_secs()<14)})).collect();
             let pending = a
                 .pending
                 .as_ref()
@@ -292,6 +399,17 @@ async fn admin(State(state): State<Shared>, h: HeaderMap, Json(op): Json<Admin>)
             cfg.devices.retain(|d| d.id != id);
             a.online.remove(&id);
             a.last_open.remove(&id);
+        }
+        Admin::MediaGrant {
+            id,
+            permission,
+            value,
+        } => {
+            let device = cfg.devices.iter_mut().find(|d| d.id == id).ok_or(INVALID)?;
+            match permission {
+                media::Permission::Volume => device.media.volume = value,
+                media::Permission::Playback => device.media.playback = value,
+            }
         }
         Admin::Grant { id, folder, value } => {
             if !cfg.folders.iter().any(|f| f.id == folder) {
@@ -356,6 +474,7 @@ async fn admin(State(state): State<Shared>, h: HeaderMap, Json(op): Json<Admin>)
                 id: "local".into(),
                 name: String::new(),
                 hash: String::new(),
+                media: media::Permissions::default(),
                 grants: HashSet::from([folder.clone()]),
             };
             return a.execute(&d, &folder, &token()[..32]);
@@ -378,7 +497,7 @@ async fn admin(State(state): State<Shared>, h: HeaderMap, Json(op): Json<Admin>)
             if !p.models().await.ok_or(AIERR)?.contains(&p.model) {
                 return Err(AIERR);
             }
-            if !matches!(p.infer("Abre Descargas",&[("a1".into(),"Descargas".into())]).await,Some(ai::Intent::OpenFolder{folder_id}) if folder_id=="a1")
+            if !matches!(p.infer("Abre Descargas",&[("a1".into(),"Descargas".into())],media::Permissions::default()).await,Some(ai::Intent::OpenFolder{folder_id}) if folder_id=="a1")
             {
                 return Err(AIERR);
             }
@@ -395,13 +514,28 @@ async fn admin(State(state): State<Shared>, h: HeaderMap, Json(op): Json<Admin>)
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Mobile {
-    Pair { key: String, name: String },
+    Pair {
+        key: String,
+        name: String,
+    },
+    Media {
+        command: media::Command,
+        request: String,
+    },
     Status,
     Forget,
-    Ask { text: String },
+    Ask {
+        text: String,
+    },
     Cancel,
-    Confirm { proposal: String, request: String },
-    Open { folder: String, request: String },
+    Confirm {
+        proposal: String,
+        request: String,
+    },
+    Open {
+        folder: String,
+        request: String,
+    },
 }
 async fn mobile(State(state): State<Shared>, h: HeaderMap, Json(op): Json<Mobile>) -> Api {
     let raw = auth(&h);
@@ -425,6 +559,7 @@ async fn mobile(State(state): State<Shared>, h: HeaderMap, Json(op): Json<Mobile
                 name,
                 id: token()[..12].to_owned(),
                 hash,
+                media: media::Permissions::default(),
                 grants: HashSet::new(),
             },
             expires: Instant::now() + Duration::from_secs(60),
@@ -441,7 +576,7 @@ async fn mobile(State(state): State<Shared>, h: HeaderMap, Json(op): Json<Mobile
     match op {
         Mobile::Pair { .. } => Err(INVALID),
         Mobile::Status => Ok(Json(
-            json!({"name":a.cfg.name,"folders":choices,"paused":!a.active(),"demo":a.demo,"model":a.cfg.provider.model.rsplit(['/','\\']).next().unwrap_or_default()}),
+            json!({"name":a.cfg.name,"folders":choices,"media":d.media,"paused":!a.active(),"demo":a.demo,"model":a.cfg.provider.model.rsplit(['/','\\']).next().unwrap_or_default()}),
         )),
         Mobile::Forget => {
             let mut cfg = a.cfg.clone();
@@ -455,6 +590,10 @@ async fn mobile(State(state): State<Shared>, h: HeaderMap, Json(op): Json<Mobile
             a.epoch += 1;
             ok()
         }
+        Mobile::Media { command, request } => {
+            a.proposals.remove(&d.id);
+            execute_media(&state, a, &d, command, &request).await
+        }
         Mobile::Open { folder, request } => a.execute(&d, &folder, &request),
         Mobile::Confirm { proposal, request } => {
             let Some(p) = a.proposals.remove(&d.id) else {
@@ -463,7 +602,10 @@ async fn mobile(State(state): State<Shared>, h: HeaderMap, Json(op): Json<Mobile
             if p.id != proposal {
                 return Err(INVALID);
             }
-            a.execute(&d, &p.folder, &request)
+            match p.action {
+                Action::Folder(folder) => a.execute(&d, &folder, &request),
+                Action::Media(cmd) => execute_media(&state, a, &d, cmd, &request).await,
+            }
         }
         Mobile::Ask { text } => {
             if text.trim().is_empty() || text.len() > 700 {
@@ -476,21 +618,32 @@ async fn mobile(State(state): State<Shared>, h: HeaderMap, Json(op): Json<Mobile
                 a.proposals.remove(&d.id);
                 return Ok(Json(json!({"status":"unsupported"})));
             }
+            a.proposals.remove(&d.id);
+            if let Some(cmd) = media::phrase(&text) {
+                return a.propose_media(&d, cmd);
+            }
             let _permit = a
                 .gate
                 .clone()
                 .try_acquire_owned()
                 .map_err(|_| (StatusCode::TOO_MANY_REQUESTS, "IA ocupada"))?;
-            a.proposals.remove(&d.id);
             let v = a.epoch;
             let p = a.cfg.provider.clone();
             drop(a);
-            let intent = p.infer(&text, &choices).await.ok_or(AIERR)?;
+            // Avoid sending folder aliases to the model for audio requests.
+            let choices = if ai::audio_request(&text) {
+                Vec::new()
+            } else {
+                choices
+            };
+            let intent = p.infer(&text, &choices, d.media).await.ok_or(AIERR)?;
             let mut a = state.lock().await;
             if a.epoch != v || a.device(&hash).is_none() || !a.active() {
                 return Err(INVALID);
             }
             match intent {
+                ai::Intent::Media { .. } if ai::wants_to_open(&text) => Err(INVALID),
+                ai::Intent::Media { command } => a.propose_media(&d, command),
                 ai::Intent::Unsupported {} => Ok(Json(json!({"status":"unsupported"}))),
                 ai::Intent::Clarify {} => Ok(Json(json!({"status":"clarify"}))),
                 ai::Intent::OpenFolder { folder_id } => {
@@ -503,7 +656,7 @@ async fn mobile(State(state): State<Shared>, h: HeaderMap, Json(op): Json<Mobile
                         d.id,
                         Proposal {
                             id: id.clone(),
-                            folder: folder_id,
+                            action: Action::Folder(folder_id),
                             expires: Instant::now() + Duration::from_secs(30),
                         },
                     );
@@ -687,6 +840,8 @@ async fn main() -> Result<()> {
         epoch: 0,
         online: HashMap::new(),
         last_open: HashMap::new(),
+        media_gate: Arc::new(Semaphore::new(1)),
+        last_media: None,
     }));
     let local = router(shared.clone(), true, "127.0.0.1:47370".to_owned());
     let online = router(shared.clone(), false, format!("{ip}:47371"));
