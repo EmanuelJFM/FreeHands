@@ -9,3 +9,9 @@ __pycache__/
 *.xcodeproj/
 ios/Assets/
 *.o
+firmware/esp32/build/
+firmware/esp32/sdkconfig
+firmware/esp32/sdkconfig.old
+*.private.bin
+*.private.txt
+*.private.png

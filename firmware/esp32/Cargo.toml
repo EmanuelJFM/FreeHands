@@ -1,0 +1,18 @@
+[package]
+name = "freehands-objects"
+version = "0.2.0-alpha.2"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+[dependencies]
+serde = { version="1", default-features=false, features=["derive","alloc"] }
+serde_json = { version="1", default-features=false, features=["alloc"] }
+sha2 = {version="0.10",default-features=false}
+hex = {version="0.4",default-features=false,features=["alloc"]}
+
+[profile.release]
+opt-level = "s"
+panic = "abort"

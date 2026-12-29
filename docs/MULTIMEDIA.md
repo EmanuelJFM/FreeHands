@@ -5,7 +5,7 @@ FreeHands 0.2.0-alpha.1 agrega nueve acciones al agente Rust. Usa el panel priva
 ## Prueba de cinco minutos
 
 1. Abre un reproductor en la PC, elige una lista con varias pistas y comienza con un volumen bajo. También puedes ejecutar `freehands --demo` para simular el flujo sin tocar el audio.
-2. Activa el agente y [vincula el celular](../README.md#primera-conexión). En **Teléfonos** marca solo **Volumen y silencio**. Comprueba que aparezca el deslizador y que los botones de reproducción sigan ocultos.
+2. Activa el agente y [vincula el celular](../README.md#primera-conexión-con-una-pc). En **Teléfonos** marca solo **Volumen y silencio**. Comprueba que aparezca el deslizador y que los botones de reproducción sigan ocultos.
 3. Elige 20 % y toca **Fijar al 20 %**. El deslizador muestra el objetivo elegido, no una lectura del equipo. Subir y bajar cambian el nivel en cinco puntos. Silenciar y activar el sonido son acciones separadas.
 4. Habilita **Reproducción y pistas**. Prueba reproducir, pausar y cambiar a la pista anterior o siguiente. Los botones actúan en el momento. Solo se procesa una orden multimedia a la vez.
 5. Escribe «Pausa la música». Comprueba la propuesta y confírmala en menos de 30 segundos. Repite la prueba y retira el permiso antes de confirmar. La propuesta debe quedar invalidada. **Pausar** en la PC suspende el control remoto. Para pausar la música usa el control de reproducción del celular.

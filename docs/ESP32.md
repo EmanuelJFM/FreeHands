@@ -1,6 +1,12 @@
 # Fase 3 · FreeHands para ESP32 y objetos físicos
 
-**Estado** · Plan del 29 de diciembre de 2026. El firmware, la actualización de la aplicación y las pruebas físicas están pendientes.
+**0.2.0-alpha.2 · Implementación experimental.** [Instalación, cableado, compilación y recuperación](../firmware/esp32/README.md). El núcleo Rust y la interfaz del APK pasaron pruebas simuladas. La imagen de ESP32 clásico y el APK se compilaron. No se han validado en hardware físico.
+
+## Avance de las entregas
+
+- **FH-17 y FH-19.** Firmware compilado con Rust para Xtensa y ESP-IDF 5.4.2. Incluye control de GPIO25, lectura de GPIO26 y configuración local desde GPIO27. Falta medir memoria en ejecución y validar red, certificados y pines en placa.
+- **FH-18 y FH-20.** [Simulador](../firmware/esp32/src/bin/simulator.rs), [pruebas de permisos](../firmware/esp32/tests/objects.rs) y [prueba de los recursos del APK](../tests/objects_ui.py) con dos placas y una PC simulada. El selector y la migración de credenciales son de Android. La web e iOS conservan el modo de escritorio. Falta probar la migración en un Android real firmado con la misma clave.
+- **FH-21 y FH-22.** Pasaron las pruebas de aislamiento, revocación, reinicio lógico, deduplicación y diez desconexiones simuladas. Se prepararon paquetes de ensayo. Quedan pendientes las pruebas físicas, la prueba de una hora y la distribución estable.
 
 ## Qué podrá hacer el usuario
 
@@ -45,7 +51,7 @@ El estado de una salida indica lo que la placa aplicó. La aplicación solo afir
 
 ## Una sola aplicación para distintos dispositivos
 
-La [APK actual](../android/src/app/freehands/Main.java) mantiene una sesión y la [interfaz móvil](../web/mobile.js) presenta carpetas y audio. La fase 3 ampliará esa aplicación y conservará el acceso a las PC ya vinculadas. No se necesitará instalar una segunda APK.
+La [APK de Android](../android/src/app/freehands/Main.java) conserva vínculos individuales en un almacén cifrado. La [interfaz compartida](../web/mobile.js) habilita el selector y los objetos cuando detecta la integración Android. La versión 0.2.0-alpha.1 se limitaba a una sola sesión.
 
 1. **Mis dispositivos.** Mostrar cada PC y cada placa por nombre, tipo y disponibilidad. Guardar los vínculos y las credenciales por separado. Permitir añadir un ESP32 aunque la lista esté vacía.
 2. **Pantalla de PC.** Mantener carpetas, multimedia e IA local. Conservar el flujo actual de vinculación por QR.
@@ -61,22 +67,23 @@ La [APK actual](../android/src/app/freehands/Main.java) mantiene una sesión y l
 4. **Configurar los objetos.** Asignar nombres y permisos de lectura o control por objeto. Cada teléfono adicional requerirá autorización del propietario. La placa validará cada solicitud y permitirá revocar un teléfono sin afectar a los demás.
 5. **Recuperar el dispositivo.** Prever un restablecimiento físico que deje las salidas en su estado inicial y borre vínculos y datos de red. Una placa restablecida requerirá una nueva vinculación.
 
-## Contrato técnico propuesto
+## Contrato de la versión experimental
 
-- **Rust y ESP-IDF.** Crear un proyecto de firmware en `firmware/esp32/`. Mantener la compilación de escritorio independiente del entorno de Espressif. Compartir únicamente los tipos de protocolo y las validaciones que sean comunes.
+- **Rust y ESP-IDF.** El proyecto de firmware se encuentra en `firmware/esp32/`. Mantener la compilación de escritorio independiente del entorno de Espressif. Compartir únicamente los tipos de protocolo y las validaciones que sean comunes.
 - **Identidad.** Separar el identificador del dispositivo de su nombre y dirección IP. La respuesta de estado del nuevo firmware indicará `device_type: "esp32"`, versión de protocolo y capacidades autorizadas. Un vínculo antiguo de PC se conservará como tal. Rechazar tipos desconocidos o cambios inesperados de identidad.
 - **Conexión local.** El teléfono contactará directamente con cada destino mediante HTTPS autenticado. Las claves y los permisos serán independientes. Conservar el contrato actual de escritorio y validar el almacenamiento protegido en la placa.
-- **Acciones.** Proponer `list_objects`, `get_state` y `set_state`. Para cada solicitud comprobar dispositivo de destino, objeto, operación, valor, permiso y vigencia. Rechazar operaciones de escritorio en el ESP32 y operaciones de objetos en la PC.
+- **Acciones.** Se admiten `list_objects`, `get_state` y `set_state`. Para cada solicitud comprobar dispositivo de destino, objeto, operación, valor, permiso y vigencia. Rechazar operaciones de escritorio en el ESP32 y operaciones de objetos en la PC.
 - **Pérdida de conexión.** Mostrar el estado como desconocido o desactualizado hasta volver a leerlo. No conservar órdenes para ejecutarlas al reconectar. Para la luz de prueba, arrancar apagada, apagar tras 30 segundos de desconexión en el prototipo y comprobar que un reinicio no genere activaciones inesperadas.
 
-Una vez autenticado el teléfono, esta solicitud de ejemplo encendería la luz de la mesa.
+El móvil envía `POST /api` por HTTPS al puerto 47371 con el token del vínculo en la cabecera Bearer. El propietario puede usar `invite`, `grant`, `revoke`, `rename` y `wifi`. La respuesta a `status` devuelve las capacidades y, para quienes tienen permiso de control, un valor de un solo uso que vence a los 15 segundos. Sustituye los valores de ejemplo por el identificador de placa y el nonce vigentes. Genera un identificador de solicitud hexadecimal nuevo por acción.
 
 ```json
 {
   "op": "set_state",
-  "device_id": "esp32-taller-01",
-  "object_id": "luz-mesa-01",
+  "device_id": "7bd19343a9aeb729",
+  "object_id": "light",
   "value": true,
+  "nonce": "ca16772c55ae2df342985311a78ca780",
   "request": "1f43a46dd5b74c948c0fb78bac48e24d"
 }
 ```

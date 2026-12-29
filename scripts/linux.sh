@@ -25,7 +25,7 @@ cp "$app/freehands.desktop" "$deb/usr/share/applications/"
 cp "$app/freehands.svg" "$deb/usr/share/icons/hicolor/scalable/apps/"
 cat > "$deb/DEBIAN/control" <<'DEB'
 Package: freehands
-Version: 0.2.0~alpha1
+Version: 0.2.0~alpha2
 Architecture: amd64
 Maintainer: FreeHands contributors <freehands@users.noreply.github.com>
 Depends: libc6 (>= 2.39), xdg-utils, systemd

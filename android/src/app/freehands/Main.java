@@ -65,19 +65,24 @@ public class Main extends Activity {
                 runOnUiThread(this::scan);
                 return;
               case "clear":
-                getSharedPreferences(KEY, 0).edit().clear().apply();
+                JSONObject db = devices();
+                String remove = msg.getString("device");
+                db.getJSONObject("items").remove(remove);
+                if (remove.equals(db.optString("active"))) db.put("active", "");
+                session(db);
+                reply(-2, 200, directory(db));
                 return;
               case "init":
-                reply(-2, session(null) == null ? 404 : 200, "");
+                reply(-2, 200, directory(devices()));
                 return;
               case "call":
-                call(id, msg.getString("body"), msg.optString("link"));
+                call(id, msg);
                 return;
               default:
                 return;
             }
           } catch (Exception e) {
-            reply(id, 0, "No se pudo verificar la PC o la conexión.");
+            reply(id, 0, "No se pudo verificar el dispositivo o la conexión.");
           }
         });
   }
@@ -132,25 +137,82 @@ public class Main extends Activity {
     return b.toString();
   }
 
-  void call(int id, String body, String link) throws Exception {
-    JSONObject s;
+  // Only the encrypted store sees credentials. Migrate the single alpha.1 session
+  // without changing its AndroidKeyStore key or asking the owner to pair again.
+  JSONObject devices() throws Exception {
+    JSONObject old = session(null);
+    if (old != null && old.has("items")) return old;
+    JSONObject items = new JSONObject();
+    String active = "";
+    if (old != null) {
+      active = old.getString("pin");
+      items.put(active, old.put("kind", "pc").put("name", "Mi PC"));
+    }
+    return session(new JSONObject().put("active", active).put("items", items));
+  }
+
+  String directory(JSONObject db) throws Exception {
+    JSONObject items = db.getJSONObject("items");
+    JSONArray list = new JSONArray();
+    java.util.Iterator<String> keys = items.keys();
+    while (keys.hasNext()) {
+      JSONObject entry = items.getJSONObject(keys.next());
+      list.put(
+          new JSONObject()
+              .put("id", entry.getString("pin"))
+              .put("kind", entry.getString("kind"))
+              .put("name", entry.getString("name"))
+              .put("uid", entry.optString("uid"))
+              .put("ip", new URL(entry.getString("url")).getHost()));
+    }
+    return new JSONObject().put("active", db.optString("active")).put("items", list).toString();
+  }
+
+  static String endpoint(String ip) throws Exception {
+    if (!ip.matches("[0-9]{1,3}([.][0-9]{1,3}){3}")) throw new IOException();
+    InetAddress addr = InetAddress.getByName(ip);
+    if (!addr.isSiteLocalAddress() || !addr.getHostAddress().equals(ip)) throw new IOException();
+    return "https://" + ip + ":47371/api";
+  }
+
+  void call(int id, JSONObject msg) throws Exception {
+    String body = msg.getString("body"), link = msg.optString("link");
+    JSONObject command = new JSONObject(body);
+    String op = command.getString("op");
+    if (op.equals("pair") != !link.isEmpty()) throw new IOException();
+    JSONObject db = devices(), items = db.getJSONObject("items"), s;
     if (!link.isEmpty()) {
-      if (!link.matches("https://[0-9.]+:47371/#[0-9a-f]{64}[.][0-9a-f]{64}"))
+      if (!link.matches("https://[0-9.]+:47371/#(esp32[.])?[0-9a-f]{64}[.][0-9a-f]{64}"))
         throw new IOException();
       URL u = new URL(link);
-      if (!InetAddress.getByName(u.getHost()).isSiteLocalAddress()) throw new IOException();
+      boolean esp = u.getRef().startsWith("esp32.");
+      String fingerprint = u.getRef().substring(esp ? 6 : 0, esp ? 70 : 64);
+      if (items.has(fingerprint)) {
+        reply(id, 409, "Ya está vinculado. Selecciónalo en Mis dispositivos.");
+        return;
+      }
       byte[] random = new byte[32];
       new SecureRandom().nextBytes(random);
       s =
           new JSONObject()
-              .put("url", "https://" + u.getAuthority() + "/api")
-              .put("pin", u.getRef().substring(0, 64))
+              .put("url", endpoint(u.getHost()))
+              .put("pin", fingerprint)
+              .put("kind", esp ? "esp32" : "pc")
+              .put("name", esp ? "ESP32" : "PC")
               .put("token", hex(random));
-    } else s = session(null);
+    } else s = items.optJSONObject(msg.getString("device"));
     if (s == null) {
       reply(id, 403, "Dispositivo sin vincular");
       return;
     }
+    final boolean board = s.getString("kind").equals("esp32");
+    String ip = msg.optString("ip");
+    if (!ip.isEmpty() && !(board && op.equals("status"))) throw new IOException();
+    if (board
+        && link.isEmpty()
+        && !op.equals("status")
+        && !op.equals("forget")
+        && !s.getString("uid").equals(command.optString("device_id"))) throw new IOException();
     final String pin = s.getString("pin");
     X509TrustManager trust =
         new X509TrustManager() {
@@ -178,9 +240,30 @@ public class Main extends Activity {
     SSLContext context = SSLContext.getInstance("TLS");
     context.init(null, new TrustManager[] {trust}, null);
     HttpsURLConnection c =
-        (HttpsURLConnection) new URL(s.getString("url")).openConnection(Proxy.NO_PROXY);
+        (HttpsURLConnection)
+            new URL(ip.isEmpty() ? s.getString("url") : endpoint(ip))
+                .openConnection(Proxy.NO_PROXY);
     c.setSSLSocketFactory(context.getSocketFactory());
+    // A board can move from its setup AP to DHCP. Keep the exact DER pin
+    // and verify the fixed DNS identity in its SAN on either network.
+    if (board)
+      c.setHostnameVerifier(
+          (host, tls) -> {
+            try {
+              X509Certificate peer = (X509Certificate) tls.getPeerCertificates()[0];
+              if (!hex(MessageDigest.getInstance("SHA-256").digest(peer.getEncoded())).equals(pin))
+                return false;
+              for (java.util.List<?> san : peer.getSubjectAlternativeNames()) {
+                if (Integer.valueOf(2).equals(san.get(0)) && "freehands.local".equals(san.get(1)))
+                  return true;
+              }
+            } catch (Exception ignored) {
+            }
+            return false;
+          });
     c.setInstanceFollowRedirects(false);
+    c.setFixedLengthStreamingMode(body.getBytes(UTF_8).length);
+    c.setRequestProperty("Connection", "close");
     c.setConnectTimeout(3500);
     c.setReadTimeout(25500);
     c.setRequestMethod("POST");
@@ -199,8 +282,28 @@ public class Main extends Activity {
         if (buf.size() + n > 65536) throw new IOException();
         buf.write(chunk, 0, n);
       }
-      if (!link.isEmpty() && status == 200) session(s);
-      reply(id, status, new String(buf.toByteArray(), UTF_8));
+      String response = new String(buf.toByteArray(), UTF_8);
+      if (status == 200 && (op.equals("pair") || op.equals("status"))) {
+        JSONObject info = new JSONObject(response);
+        if (board) {
+          String uid = info.getString("device_id");
+          if (!info.getString("device_type").equals("esp32")
+              || !uid.matches("[0-9a-f]{16}")
+              || (link.isEmpty() && !uid.equals(s.getString("uid")))) throw new IOException();
+          s.put("uid", uid);
+        } else if (!info.optString("device_type", "pc").equals("pc")) throw new IOException();
+        String name = info.optString("name", s.optString("name"));
+        if (!link.isEmpty()
+            || !ip.isEmpty()
+            || !name.equals(s.getString("name"))
+            || !pin.equals(db.optString("active"))) {
+          s.put("name", name);
+          if (!ip.isEmpty()) s.put("url", endpoint(ip));
+          items.put(pin, s);
+          session(db.put("active", pin));
+        }
+      }
+      reply(id, status, response);
     } finally {
       c.disconnect();
     }

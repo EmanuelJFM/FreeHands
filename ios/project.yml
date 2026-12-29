@@ -20,4 +20,4 @@ targets:
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Conecta con tu computadora en la red privada.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         MARKETING_VERSION: "0.2.0"
-        CURRENT_PROJECT_VERSION: "2"
+        CURRENT_PROJECT_VERSION: "3"

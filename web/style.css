@@ -394,3 +394,55 @@ footer {
   color: #edffe7;
   font-size: 14px;
 }
+#switcher {
+  margin-bottom: 24px;
+}
+#switcher select {
+  min-width: 0;
+  font-size: 16px;
+}
+#switcher .row {
+  flex-wrap: nowrap;
+}
+#objects-list .output {
+  background: #143d34;
+  color: white;
+}
+#objects-list .output small {
+  color: #c5f773;
+  border-color: #497162;
+}
+#objects-list .state {
+  font-size: 28px;
+  letter-spacing: -1px;
+  margin: 12px 0;
+}
+#objects-list .output button {
+  background: #c5f773;
+  color: #143d34;
+}
+#objects-list .output button[aria-pressed="true"] {
+  background: #285247;
+  color: white;
+}
+#objects-list .row button {
+  flex: 1;
+}
+#manage summary {
+  padding: 12px 0;
+  font-size: 16px;
+  color: var(--ink);
+  font-weight: 600;
+}
+#manage details + details {
+  border-top: 1px solid var(--line);
+}
+#invitation {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#offline {
+  margin-bottom: 18px;
+}

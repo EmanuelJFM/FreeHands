@@ -1,5 +1,13 @@
 # Seguridad de FreeHands
 
+## ESP32 experimental
+
+Cada placa necesita una identidad generada localmente. No publiques la carpeta privada, el QR inicial, enlaces de invitación ni binarios personalizados. El alta de propietario requiere acceso físico, la red de la placa y el enlace privado. Un restablecimiento físico borra usuarios y red privada, pero conserva la identidad inicial. Si el enlace privado se filtra, sustituye la identidad y vuelve a vincular los teléfonos.
+
+El firmware de laboratorio no habilita el cifrado de flash ni el arranque seguro. Protege el acceso físico y usa una red de ensayo. Limita la salida a un LED indicador de baja tensión. Revisa [las instrucciones de montaje y recuperación](firmware/esp32/README.md). No conectes cargas peligrosas ni expongas la placa a Internet.
+
+## Escritorio
+
 Utiliza una PC personal y una red privada de confianza. Arranca el agente en tu sesión de usuario. Mantén el panel y la terminal en privado. El acceso al panel equivale a administrar el agente. No publiques su enlace, el QR, la carpeta de configuración ni registros que contengan claves. No habilites reenvío de puertos ni una dirección pública.
 
 - El panel escucha solo en 127.0.0.1:47370. Una clave aleatoria cambia al arrancar. El teléfono utiliza HTTPS en una IPv4 privada, puerto 47371. No necesita acceso al puerto de la IA.

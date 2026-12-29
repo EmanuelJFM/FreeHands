@@ -1,6 +1,6 @@
 [package]
 name = "freehands"
-version = "0.2.0-alpha.1"
+version = "0.2.0-alpha.2"
 edition = "2024"
 license = "MIT"
 description = "Control your own desktop from a paired phone using local AI"

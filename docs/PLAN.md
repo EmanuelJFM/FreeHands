@@ -7,7 +7,7 @@ Plan técnico y de producto · Actualizado el 29 de diciembre de 2026
 ## Dos tipos de dispositivo independientes
 
 - **FreeHands para PC.** El celular se conecta al agente de Windows, macOS o Linux para abrir carpetas y controlar el audio. La IA local de la computadora es opcional.
-- **[FreeHands para ESP32](ESP32.md) · Fase 3 planificada.** El celular se conecta a la placa para controlar objetos físicos y consultar sensores. La placa ejecuta las acciones por sí misma, incluso con la PC apagada.
+- **[FreeHands para ESP32](ESP32.md) · Fase 3 experimental.** El celular se conecta a la placa para controlar objetos físicos y consultar sensores. La placa ejecuta las acciones por sí misma, incluso con la PC apagada.
 
 La aplicación móvil permitirá elegir el dispositivo de destino y mostrará sus controles y permisos. Las secciones 1 a 5 describen el plan inicial de escritorio. La fase 3 tiene su propia arquitectura, entregas y pruebas de aceptación.
 
@@ -152,7 +152,7 @@ Cada instalación necesita un paquete compatible con su sistema y procesador. El
 **Actualización del 29 de diciembre de 2026.** Las fases de la línea 0.2 son posteriores a los hitos M0–M5 del plan inicial.
 
 - **v0.2 · Fase 2.** [Volumen y reproducción](MULTIMEDIA.md) disponibles en 0.2.0-alpha.1 con permisos por dispositivo.
-- **v0.2 · Fase 3.** [FreeHands para ESP32 y objetos físicos](ESP32.md). Desarrollar firmware autónomo en Rust y ampliar la misma aplicación móvil para elegir entre una PC y una o varias placas. Las tareas FH-17 a FH-22 cubren el control directo de objetos, la lectura de entradas, los permisos por objeto y las pruebas con la PC apagada.
+- **v0.2 · Fase 3.** [FreeHands para ESP32 y objetos físicos](ESP32.md). La versión 0.2.0-alpha.2 incorpora firmware autónomo y un selector de dispositivos en Android. Faltan las pruebas físicas. Las tareas FH-17 a FH-22 cubren el control directo de objetos, la lectura de entradas, los permisos por objeto y las pruebas con la PC apagada.
 - **Trabajo posterior.** Retomar el dictado local opcional después de la fase 3. Mantener en la hoja de ruta la apertura de aplicaciones preautorizadas, con permisos y pruebas independientes.
 - **v0.3.** Ampliar el selector a varias computadoras vinculadas y permitir una conexión mediante una red privada del usuario. Probar el cambio de equipo con solicitudes pendientes.
 - **v0.4.** Explorar secuencias breves de acciones con vista previa y capacidad de cancelar. Ampliar proveedores y arquitecturas según las pruebas de la comunidad.

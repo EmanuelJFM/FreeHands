@@ -12,12 +12,104 @@
       <span id="status">Sin vincular</span>
     </header>
     <main>
+      <div id="switcher" hidden>
+        <label for="devices-list">MIS DISPOSITIVOS</label>
+        <div class="row">
+          <select id="devices-list"></select>
+          <button id="add-device" class="ghost">+ Añadir</button>
+        </div>
+      </div>
+      <div id="offline" hidden>
+        <h2 id="missing-name"></h2>
+        <p>Sin conexión. No se reenviarán las órdenes.</p>
+        <button id="retry">Volver a conectar</button>
+        <form id="relocate" hidden>
+          <label for="ip">Dirección local de la placa</label>
+          <input
+            id="ip"
+            inputmode="decimal"
+            placeholder="192.168.4.1"
+            required
+          />
+          <button class="ghost">Verificar nueva IP</button>
+        </form>
+      </div>
+      <div id="objects" hidden>
+        <label>ESP32 · CONTROL LOCAL</label>
+        <h1 id="board-name"></h1>
+        <p id="board-info"></p>
+        <div id="objects-list"></div>
+        <section id="manage" hidden>
+          <details>
+            <summary>Configurar nombres</summary>
+            <form id="rename-form">
+              <select id="object" aria-label="Objeto a editar">
+                <option value="board">Placa</option>
+                <option value="light">Luz</option>
+                <option value="sensor">Entrada</option>
+              </select>
+              <input
+                id="new-name"
+                maxlength="32"
+                placeholder="Nombre"
+                required
+              />
+              <button>Guardar nombre</button>
+            </form>
+          </details>
+          <details>
+            <summary>Acceso de teléfonos</summary>
+            <p>
+              Cada invitación sirve una vez y vence en 60 segundos. Concede
+              permisos después de verificar el teléfono.
+            </p>
+            <button id="invite-phone">Crear invitación</button>
+            <textarea
+              id="invitation"
+              rows="5"
+              readonly
+              hidden
+              aria-label="Enlace de invitación"
+            ></textarea>
+            <div id="members"></div>
+          </details>
+          <details>
+            <summary>Red Wi-Fi de la placa</summary>
+            <p>
+              Conecta la placa a una red privada de 2,4 GHz. Espera a ver su IP,
+              guárdala y conecta el teléfono a esa red.
+            </p>
+            <form id="network">
+              <input
+                id="ssid"
+                placeholder="Nombre de red"
+                maxlength="32"
+                required
+              />
+              <input
+                id="password"
+                type="password"
+                autocomplete="off"
+                placeholder="Contraseña"
+                minlength="8"
+                maxlength="63"
+                required
+              />
+              <button>Configurar Wi-Fi</button>
+            </form>
+            <p id="lan"></p>
+            <button id="use-lan" class="ghost" hidden>
+              Conectar por la red local
+            </button>
+          </details>
+        </section>
+      </div>
       <div id="setup">
-        <h1>Conecta tu PC</h1>
+        <h1 id="welcome">Conecta tu PC</h1>
         <section>
           <label>VINCULACIÓN SEGURA</label>
           <h2>Agrega este teléfono</h2>
-          <p>
+          <p id="instructions">
             En tu PC, pulsa «Vincular teléfono». Usa solo el código que
             generaste en tu propio equipo.
           </p>
@@ -144,7 +236,7 @@
       <p id="message" role="status" aria-live="polite"></p>
       <button id="forget" hidden class="ghost">Desvincular</button
       ><button id="reset" hidden class="ghost">Olvidar en este teléfono</button>
-      <footer>Solo en tu red · FreeHands 0.2.0-alpha.1</footer>
+      <footer>Solo en tu red · FreeHands 0.2.0-alpha.2</footer>
     </main>
     <script src="app.js"></script>
   </body>

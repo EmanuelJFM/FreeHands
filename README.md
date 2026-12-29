@@ -1,10 +1,17 @@
-# FreeHands · 0.2.0-alpha.1
+# FreeHands · 0.2.0-alpha.2
 
 Controla el audio de tu PC y abre carpetas desde el celular. Usa los botones o escribe «Pon el volumen al 40 %», «Pausa la música» o «Abre Descargas». El agente Rust comprueba los permisos de cada teléfono. La IA local es opcional para los controles multimedia básicos.
 
 **Versión preliminar para redes privadas de confianza.** El agente arranca en pausa y se cierra con la terminal. Actualiza el agente y el cliente móvil juntos. Si usas el navegador, recarga la página. Las autorizaciones multimedia empiezan desactivadas, también para los teléfonos vinculados en la beta anterior. Lee [las medidas de seguridad](SECURITY.md) y la [guía de audio y pruebas](docs/MULTIMEDIA.md).
 
-## Primera conexión
+## Fase 3 · Objetos con ESP32
+
+La misma APK Android permite seleccionar una PC o una placa independiente. Para controlar el LED y consultar una entrada con la PC apagada, sigue la [guía de instalación de ESP32](firmware/esp32/README.md). El primer perfil es ESP32 clásico con 4 MB de flash. Cada placa necesita una identidad privada propia. La versión para objetos se probó con simuladores y todavía requiere pruebas físicas. La web e iOS siguen orientados a la PC.
+
+- [Plan y resultados de la fase 3](docs/ESP32.md)
+- [Pruebas y compilación del firmware](.github/workflows/esp32.yml)
+
+## Primera conexión con una PC
 
 1. Ejecuta el agente de tu sistema en la cuenta que usas a diario. Mantén abierta la terminal mientras uses FreeHands. Se abrirá el panel web privado. Si el navegador no se abre, copia la dirección que empieza por `http://127.0.0.1:47370/#` de la terminal al navegador de esa PC.
 2. Pulsa **Activar**. Si solo quieres controlar el audio, pasa al siguiente paso. Para probar carpetas, en **Carpetas disponibles**, usa **Usar Descargas** o escribe un alias y una ruta local absoluta. Pulsa **Agregar** y **Probar**. Verifica visualmente que se abra la carpeta. Para la primera prueba puedes crear una carpeta vacía.
@@ -69,12 +76,6 @@ python3 tests/latency.py
 - **Android**. En Linux con JDK 21, Android SDK Platform 35, Build Tools 35.0.0 y ANDROID_HOME, ejecuta `scripts/android.sh`. El script comprueba la descarga de ZXing y genera una clave temporal de prueba bajo target. Para distribuir bajo una identidad propia configura ANDROID_KEYSTORE y FH_STORE_PASS en un entorno privado, con una sola entrada y la misma clave para almacén y entrada.
 - **iOS**. En macOS con Xcode y XcodeGen ejecuta `scripts/ios.sh`. Abre el proyecto generado en ios y configura un equipo de desarrollo y un identificador de aplicación propio para probar en un iPhone. El flujo de CI solo compila para simulador.
 - **GitHub Actions**. El flujo de beta prueba y compila el agente, genera paquetes por plataforma y comprueba la compilación del cliente iOS. Una etiqueta que empiece por v prepara un borrador de versión preliminar si terminan los trabajos requeridos. Revisa artefactos, firma y resultados antes de publicar.
-
-## Fase 3 · Control de objetos con ESP32
-
-[FreeHands para ESP32](docs/ESP32.md) será una versión autónoma para controlar objetos conectados a la placa desde el celular. La aplicación permitirá elegir entre dispositivos independientes. Al seleccionar una PC mostrará carpetas y audio. Al seleccionar un ESP32 mostrará sus luces, entradas y demás objetos compatibles. Cada destino funcionará aunque el otro esté apagado.
-
-El firmware y el selector de dispositivos están en planificación. La versión actual de la APK sigue orientada al escritorio.
 
 ## Organización
 
