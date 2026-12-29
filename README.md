@@ -72,7 +72,7 @@ python3 tests/latency.py
 
 ## Próxima fase · ESP32
 
-La [fase 3 propone un mando físico ESP32 por Wi-Fi](docs/ESP32.md) para subir y bajar el volumen, reproducir y pausar en la PC. La placa tendrá permisos propios y podrá usarse junto con el celular. El firmware está en planificación y todavía no hay placas verificadas.
+La [fase 3 propone instalar el servidor de FreeHands en el ESP32](docs/ESP32.md). El objetivo es que la misma APK funcione con el servidor actual de la PC o con el de la placa. En este segundo modo, un adaptador ligero en la PC ejecutará las acciones del sistema y consultará la IA local cuando haga falta. El firmware está en planificación. La instalación actual sigue funcionando sin placa.
 
 ## Organización
 

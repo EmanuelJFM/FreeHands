@@ -29,6 +29,8 @@ El proyecto estará escrito en Rust, será de código abierto y permitirá que c
 
 ## 2. Arquitectura en Rust
 
+El esquema siguiente describe la instalación directa en la PC. La [fase 3](ESP32.md) añade una segunda opción de instalación con el servidor en el ESP32, sin modificar la APK. En esa modalidad la PC conserva el adaptador del sistema y la IA local opcional.
+
 Se propone un único repositorio con un espacio de trabajo de Cargo. Tauri 2 empaquetará las interfaces de escritorio y móvil. Se evaluará Leptos con WebAssembly para escribir también la interfaz en Rust. La primera prueba en dispositivos reales debe validar la cámara, el almacenamiento de claves y el acceso a la red local. Si un sistema exige integración nativa, se aislará en un complemento pequeño.
 
 ```mermaid
@@ -145,7 +147,7 @@ Cada instalación necesita un paquete compatible con su sistema y procesador. El
 **Actualización del 29 de diciembre de 2026.** Las fases de la línea 0.2 son posteriores a los hitos M0–M5 del plan inicial.
 
 - **v0.2 · Fase 2.** [Volumen y reproducción](MULTIMEDIA.md) disponibles en 0.2.0-alpha.1 con permisos por dispositivo.
-- **v0.2 · Fase 3.** [Compatibilidad con ESP32](ESP32.md). Planificar un mando físico con firmware Rust y cuatro botones, vinculación por USB y control por Wi-Fi local. Las tareas FH-17 a FH-22 cubren el prototipo, el perfil de permisos y las pruebas en Windows, macOS y Linux.
+- **v0.2 · Fase 3.** [Ejecutar FreeHands en el ESP32](ESP32.md). Alojar en la placa el servidor HTTPS, la vinculación, los permisos y la coordinación de órdenes. Conservar la misma APK para el modo directo y el modo ESP32. Las tareas FH-17 a FH-22 cubren el firmware, el adaptador de escritorio y las pruebas en hardware físico.
 - **Trabajo posterior.** Retomar el dictado local opcional después de la fase 3. Mantener en la hoja de ruta la apertura de aplicaciones preautorizadas, con permisos y pruebas independientes.
 - **v0.3.** Elegir entre varias computadoras vinculadas y permitir una conexión mediante una red privada del usuario. Probar el cambio de equipo con solicitudes pendientes.
 - **v0.4.** Explorar secuencias breves de acciones con vista previa y capacidad de cancelar. Ampliar proveedores y arquitecturas según las pruebas de la comunidad.
