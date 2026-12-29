@@ -70,10 +70,14 @@ python3 tests/latency.py
 - **iOS**. En macOS con Xcode y XcodeGen ejecuta `scripts/ios.sh`. Abre el proyecto generado en ios y configura un equipo de desarrollo y un identificador de aplicación propio para probar en un iPhone. El flujo de CI solo compila para simulador.
 - **GitHub Actions**. El flujo de beta prueba y compila el agente, genera paquetes por plataforma y comprueba la compilación del cliente iOS. Una etiqueta que empiece por v prepara un borrador de versión preliminar si terminan los trabajos requeridos. Revisa artefactos, firma y resultados antes de publicar.
 
+## Próxima fase · ESP32
+
+La [fase 3 propone un mando físico ESP32 por Wi-Fi](docs/ESP32.md) para subir y bajar el volumen, reproducir y pausar en la PC. La placa tendrá permisos propios y podrá usarse junto con el celular. El firmware está en planificación y todavía no hay placas verificadas.
+
 ## Organización
 
 El núcleo Rust usa Axum, Tokio, rustls y un catálogo cerrado de acciones. Los clientes móviles comparten HTML, CSS y JavaScript. Los adaptadores de Android e iOS usan Java y Swift para cámara, almacenamiento protegido y verificación del certificado. La comunicación utiliza solicitudes HTTPS y consultas de estado periódicas. El agente evita instalar un servidor web externo.
 
-- [Plan inicial](docs/PLAN.md) y [validación de la beta 0.1](docs/VALIDACION.md).
+- [Plan del proyecto](docs/PLAN.md), [validación de la beta 0.1](docs/VALIDACION.md) y [controles de la fase 2](docs/MULTIMEDIA.md).
 - [Contribuir](CONTRIBUTING.md) y [seguridad](SECURITY.md).
 - Código del proyecto bajo [MIT](LICENSE). El lector de Android usa ZXing Core 3.5.3 bajo [Apache 2.0](docs/ZXing-Apache-2.0.txt). Cada dependencia y modelo conserva su propia licencia.

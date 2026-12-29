@@ -142,7 +142,11 @@ Cada instalación necesita un paquete compatible con su sistema y procesador. El
 
 ## 6. Después de la primera versión
 
-- **v0.2.** Abrir aplicaciones preautorizadas, controlar reproducción y volumen, y añadir dictado local opcional. Definir permisos y pruebas independientes por acción.
+**Actualización del 29 de diciembre de 2026.** Las fases de la línea 0.2 son posteriores a los hitos M0–M5 del plan inicial.
+
+- **v0.2 · Fase 2.** [Volumen y reproducción](MULTIMEDIA.md) disponibles en 0.2.0-alpha.1 con permisos por dispositivo.
+- **v0.2 · Fase 3.** [Compatibilidad con ESP32](ESP32.md). Planificar un mando físico con firmware Rust y cuatro botones, vinculación por USB y control por Wi-Fi local. Las tareas FH-17 a FH-22 cubren el prototipo, el perfil de permisos y las pruebas en Windows, macOS y Linux.
+- **Trabajo posterior.** Retomar el dictado local opcional después de la fase 3. Mantener en la hoja de ruta la apertura de aplicaciones preautorizadas, con permisos y pruebas independientes.
 - **v0.3.** Elegir entre varias computadoras vinculadas y permitir una conexión mediante una red privada del usuario. Probar el cambio de equipo con solicitudes pendientes.
 - **v0.4.** Explorar secuencias breves de acciones con vista previa y capacidad de cancelar. Ampliar proveedores y arquitecturas según las pruebas de la comunidad.
 
