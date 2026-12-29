@@ -1,10 +1,17 @@
 # FreeHands
 
-**Controla tu computadora desde el celular con la IA que ya tienes instalada.**
+**Una aplicación móvil para controlar tu computadora y los objetos conectados a tus placas ESP32.**
 
-Plan técnico y de producto · Propuesta para GitHub · 27 de diciembre de 2026
+Plan técnico y de producto · Actualizado el 29 de diciembre de 2026
 
-> **Primera demostración.** Desde un iPhone o un Android, escribe «Abre la carpeta de descargas en mi laptop». La app muestra **Abrir Descargas en Laptop**. Al confirmar, se abre el explorador de archivos de esa computadora. Si el modelo está apagado, el botón **Descargas** sigue funcionando.
+## Dos tipos de dispositivo independientes
+
+- **FreeHands para PC.** El celular se conecta al agente de Windows, macOS o Linux para abrir carpetas y controlar el audio. La IA local de la computadora es opcional.
+- **[FreeHands para ESP32](ESP32.md) · Fase 3 planificada.** El celular se conecta a la placa para controlar objetos físicos y consultar sensores. La placa ejecuta las acciones por sí misma, incluso con la PC apagada.
+
+La aplicación móvil permitirá elegir el dispositivo de destino y mostrará sus controles y permisos. Las secciones 1 a 5 describen el plan inicial de escritorio. La fase 3 tiene su propia arquitectura, entregas y pruebas de aceptación.
+
+> **Primera demostración de escritorio.** Desde un iPhone o un Android, escribe «Abre la carpeta de descargas en mi laptop». La app muestra **Abrir Descargas en Laptop**. Al confirmar, se abre el explorador de archivos de esa computadora. Si el modelo está apagado, el botón **Descargas** sigue funcionando.
 
 El proyecto estará escrito en Rust, será de código abierto y permitirá que cada persona conecte su propio modelo local. El primer lanzamiento se centrará en equipos personales con sesión gráfica iniciada y desbloqueada, dentro de la misma red local. El equipo debe estar encendido y accesible. La app distinguirá entre una PC sin conexión y una PC cuyo modelo no responde.
 
@@ -28,8 +35,6 @@ El proyecto estará escrito en Rust, será de código abierto y permitirá que c
 **Pantallas del celular.** Equipos y vinculación, chat con accesos directos, confirmación con destino y actividad reciente. **Panel de escritorio.** Estado del agente y del modelo, carpetas permitidas, dispositivos vinculados y pausa. El uso diario se realiza desde el teléfono. Los permisos nuevos se otorgan en la PC.
 
 ## 2. Arquitectura en Rust
-
-El esquema siguiente describe la instalación directa en la PC. La [fase 3](ESP32.md) añade una segunda opción de instalación con el servidor en el ESP32, sin modificar la APK. En esa modalidad la PC conserva el adaptador del sistema y la IA local opcional.
 
 Se propone un único repositorio con un espacio de trabajo de Cargo. Tauri 2 empaquetará las interfaces de escritorio y móvil. Se evaluará Leptos con WebAssembly para escribir también la interfaz en Rust. La primera prueba en dispositivos reales debe validar la cámara, el almacenamiento de claves y el acceso a la red local. Si un sistema exige integración nativa, se aislará en un complemento pequeño.
 
@@ -147,9 +152,9 @@ Cada instalación necesita un paquete compatible con su sistema y procesador. El
 **Actualización del 29 de diciembre de 2026.** Las fases de la línea 0.2 son posteriores a los hitos M0–M5 del plan inicial.
 
 - **v0.2 · Fase 2.** [Volumen y reproducción](MULTIMEDIA.md) disponibles en 0.2.0-alpha.1 con permisos por dispositivo.
-- **v0.2 · Fase 3.** [Ejecutar FreeHands en el ESP32](ESP32.md). Alojar en la placa el servidor HTTPS, la vinculación, los permisos y la coordinación de órdenes. Conservar la misma APK para el modo directo y el modo ESP32. Las tareas FH-17 a FH-22 cubren el firmware, el adaptador de escritorio y las pruebas en hardware físico.
+- **v0.2 · Fase 3.** [FreeHands para ESP32 y objetos físicos](ESP32.md). Desarrollar firmware autónomo en Rust y ampliar la misma aplicación móvil para elegir entre una PC y una o varias placas. Las tareas FH-17 a FH-22 cubren el control directo de objetos, la lectura de entradas, los permisos por objeto y las pruebas con la PC apagada.
 - **Trabajo posterior.** Retomar el dictado local opcional después de la fase 3. Mantener en la hoja de ruta la apertura de aplicaciones preautorizadas, con permisos y pruebas independientes.
-- **v0.3.** Elegir entre varias computadoras vinculadas y permitir una conexión mediante una red privada del usuario. Probar el cambio de equipo con solicitudes pendientes.
+- **v0.3.** Ampliar el selector a varias computadoras vinculadas y permitir una conexión mediante una red privada del usuario. Probar el cambio de equipo con solicitudes pendientes.
 - **v0.4.** Explorar secuencias breves de acciones con vista previa y capacidad de cancelar. Ampliar proveedores y arquitecturas según las pruebas de la comunidad.
 
 ## 7. Referencias de implementación

@@ -1,105 +1,114 @@
-# Fase 3 · Ejecutar FreeHands en el ESP32
+# Fase 3 · FreeHands para ESP32 y objetos físicos
 
-**Estado al 29 de diciembre de 2026** · Diseño propuesto para la línea 0.2. El firmware está pendiente de implementación y validación.
+**Estado** · Plan del 29 de diciembre de 2026. El firmware, la actualización de la aplicación y las pruebas físicas están pendientes.
 
-## Objetivo y primera demostración
+## Qué podrá hacer el usuario
 
-Instalar el servidor de FreeHands en una placa ESP32. La placa arrancará al recibir alimentación y atenderá las solicitudes de la aplicación móvil por Wi-Fi local. Se conservará la opción de ejecutar el servidor directamente en la PC. **Ambas instalaciones usarán la misma APK**, sin cambiar su código ni exigir hardware adicional a quienes usen el modo actual.
+Instalar FreeHands en un ESP32, conectarlo a un objeto y manejar ese objeto directamente desde el celular. Por ejemplo, al elegir **Taller** en la aplicación, el usuario verá **Luz de la mesa** y podrá encenderla, apagarla o consultar el estado de la salida. Si elige **Laptop**, verá las carpetas y los controles multimedia de esa computadora.
 
-La primera demostración comenzará con el servidor de escritorio cerrado. Desde la APK, el usuario escaneará el QR del ESP32, vinculará el teléfono y abrirá una carpeta autorizada en la PC. Después cerrará el adaptador de la PC. La placa, con alimentación independiente, deberá seguir respondiendo a consultas de estado e impedir la ejecución de órdenes hasta que vuelva a conectarse el equipo.
-
-## Dos formas de instalar FreeHands
-
-| Función | Instalación actual | Instalación en ESP32 propuesta |
-|---|---|---|
-| Servidor HTTPS y API móvil | Agente Rust en la PC | Firmware Rust en el ESP32 |
-| Vinculación, sesiones y propuestas | Agente en la PC | ESP32, con aprobación local del propietario |
-| Cliente del usuario | APK de FreeHands | La misma APK y el mismo protocolo |
-| Permisos y carpetas | Agente en la PC | El ESP32 aplica los permisos y el adaptador de la PC vuelve a comprobarlos. Las rutas permanecen en la PC. |
-| Integración con el sistema | Agente en la PC | Adaptador ligero de Windows, macOS o Linux |
-| IA local opcional | Ollama o LM Studio en la PC | El adaptador consulta al proveedor local de la PC para las frases que lo necesiten. |
-
-El usuario elige el servidor mediante el QR. Cambiar de instalación requiere vincularse al nuevo servidor. No se copiarán credenciales entre equipos ni se presupone que la APK gestione dos sesiones simultáneas.
-
-## Arquitectura del modo ESP32
+**La PC y el ESP32 son dispositivos independientes.** Cada uno recibe las órdenes que le corresponden y las ejecuta en su propio entorno. La placa funcionará con alimentación propia y red local, incluso en una vivienda donde nunca se haya instalado FreeHands en una computadora.
 
 ```mermaid
 flowchart TD
-    A["APK actual"] <-->|"HTTPS"| B["FreeHands en ESP32"]
-    B <-->|"Canal local autenticado"| C["Adaptador Rust en la PC"]
-    C --> D["Explorador y audio"]
-    C <-->|"Consulta opcional"| E["IA local en la PC"]
-    F["Panel privado en la PC"] --> C
+    A["FreeHands en el celular"] <-->|"Conexión directa"| B["FreeHands para PC"]
+    A <-->|"Conexión directa"| C["FreeHands para ESP32"]
+    B --> D["Carpetas y audio del equipo"]
+    C --> E["Luz u otra salida compatible"]
+    F["Sensor compatible"] --> C
 ```
 
-### Qué ejecutará la placa
+| Aspecto | FreeHands para PC | FreeHands para ESP32 |
+|---|---|---|
+| Dónde se instala | Windows, macOS o Linux | Firmware en la placa |
+| Qué controla | Funciones de esa computadora | Objetos conectados a esa placa |
+| Ejemplo | Abrir Descargas o pausar música | Encender una luz de prueba o leer una entrada |
+| Qué necesita | Agente activo y sesión habilitada | Alimentación, conexión local y periférico compatible |
+| Quién autoriza | Propietario de la PC desde su panel | Propietario de la placa desde la aplicación vinculada |
+| Dependencia del otro dispositivo | Ninguna | Ninguna |
 
-- Servidor HTTPS, identidad del servidor, invitaciones, sesiones, revocación y estado de conexión.
-- Catálogo de acciones autorizadas por teléfono, alias e identificadores de carpetas, interpretación de frases básicas y confirmaciones con vencimiento.
-- Validación de solicitudes, control de duplicados y envío de acciones tipadas al adaptador. La placa será responsable de tomar estas decisiones incluso con el servidor de escritorio apagado.
-- Conservación de la configuración y las identidades en almacenamiento protegido. Las propuestas, invitaciones y órdenes en curso se descartarán al reiniciar.
+El ESP32 no enviará acciones a una computadora ni necesitará un adaptador de escritorio. Tampoco requerirá un modelo de IA, una cuenta en la nube o acceso a Internet. La integración actual de IA local seguirá disponible para las funciones de PC.
 
-### Qué permanecerá en la PC
+## Primera versión del firmware
 
-El adaptador se ejecutará en la sesión del usuario. Tendrá acceso al explorador, al audio y, opcionalmente, al modelo instalado. Mantendrá el panel de administración en la interfaz local y la relación entre identificadores y rutas reales. Se podrá ejecutar sin iniciar el servidor móvil de escritorio.
+El prototipo utilizará un ESP32 clásico con un perfil de placa documentado. El primer caso de uso será una luz LED de prueba de baja tensión. Se añadirá una entrada digital para comprobar la lectura de estado. Registrar la placa exacta, revisión, periféricos y esquema de conexión antes de publicar una imagen compatible.
 
-Antes de actuar, comprobará la identidad de la placa, el teléfono autorizado, los permisos locales, la sesión desbloqueada y el destino de la acción. Si los permisos de la PC y de la placa difieren, prevalecerá la restricción más estricta. El adaptador rechazará órdenes de terminal, rutas arbitrarias y acciones ajenas al catálogo.
+| Objeto | Control en el celular | Comportamiento esperado |
+|---|---|---|
+| Luz de prueba | Encender y apagar | Fijar el estado solicitado. Repetir «encender» deja la luz encendida. |
+| Entrada digital de prueba | Consultar estado | Mostrar el último valor leído y cuándo se recibió. Rechazar órdenes de escritura. |
 
-La primera versión cubrirá una placa y una PC. El servidor podrá permanecer encendido con la PC apagada, pero abrir carpetas, cambiar el audio o consultar el modelo requiere que el equipo correspondiente esté disponible. Ejecutar un modelo generativo dentro del microcontrolador queda fuera de esta fase.
+El firmware expondrá objetos con identificadores estables, nombres editables y una lista explícita de acciones permitidas. El perfil de hardware determinará los pines, la polaridad y el estado inicial. La aplicación no permitirá escribir en pines arbitrarios. El usuario podrá renombrar un objeto sin cambiar su identidad ni sus permisos.
 
-## Instalación y vinculación previstas
+El estado de una salida indica lo que la placa aplicó. La aplicación solo afirmará que el objeto físico respondió si existe una lectura independiente que lo confirme.
 
-1. **Instalar el firmware.** Cargar por USB la imagen correspondiente a la placa y configurar la red local desde una utilidad de confianza. Crear una identidad propia de la placa sin incluir secretos en el binario.
-2. **Asociar la PC.** Registrar por USB la confianza inicial entre la placa y el adaptador. Para el uso cotidiano, el adaptador iniciará una conexión local autenticada en ambos extremos con el ESP32. Evaluar TLS mutuo y medir su consumo junto al servidor móvil. Separar este canal de la API de teléfonos de la red privada.
-3. **Vincular la APK.** El panel privado solicitará una invitación al ESP32 y mostrará su QR. La dirección y la huella corresponderán a la placa. El propietario comparará el código de seis dígitos y aprobará el vínculo desde la PC. Cada teléfono empezará sin permisos.
-4. **Autorizar acciones.** Elegir las carpetas, el volumen y la reproducción por teléfono. El adaptador solo compartirá con la placa identificadores y alias permitidos. La PC comprobará de nuevo los permisos al ejecutar.
-5. **Recuperar o revocar.** La pausa, la revocación o la pérdida de conexión invalidarán propuestas pendientes. Al reconectar, sincronizar permisos antes de aceptar órdenes nuevas. Si cambia la identidad o la dirección de la placa, volver a vincular mediante QR. Documentar el borrado de credenciales al restablecer el dispositivo.
+**Ampliaciones posteriores.** Evaluar regulación de brillo, sensores de temperatura y otros actuadores con controladores específicos. Cada tipo requerirá límites, comportamiento ante fallos y pruebas propias. El primer prototipo excluye instalaciones de tensión de red, cerraduras, calefacción y cargas con riesgo mecánico.
 
-## Contrato de la APK que se debe conservar
+## Una sola aplicación para distintos dispositivos
 
-Usar como referencia [el cliente Android](../android/src/app/freehands/Main.java), [la interfaz móvil](../web/mobile.js) y [la API del agente](../src/main.rs) de la versión 0.2.0-alpha.1. La prueba de compatibilidad usará el mismo archivo APK contra las dos instalaciones.
+La [APK actual](../android/src/app/freehands/Main.java) mantiene una sesión y la [interfaz móvil](../web/mobile.js) presenta carpetas y audio. La fase 3 ampliará esa aplicación y conservará el acceso a las PC ya vinculadas. No se necesitará instalar una segunda APK.
 
-| Comprobación | Criterio de aceptación |
-|---|---|
-| QR y certificado | Conservar `https://<IPv4-privada>:47371/#<huella>.<clave>`. La huella SHA-256 y la clave tienen 64 caracteres hexadecimales cada una. Presentar un único certificado vigente y válido para la IP de la placa. |
-| Transporte | Conservar `POST /api`, JSON, `Authorization: Bearer` y `x-freehands-protocol: 1`. Mantener los estados HTTP y campos que interpreta el cliente. |
-| Sesiones | Probar `pair`, `status` y `forget`. La invitación es de un uso y dura 60 segundos. La aprobación tiene su propia ventana de 60 segundos. |
-| Acciones | Probar `open`, las nueve acciones de `media`, `ask`, `confirm` y `cancel`. Las propuestas de texto vencen a los 30 segundos. Los botones siguen funcionando sin modelo. |
-| Límites del cliente | Verificar la conexión dentro de 3,5 segundos, lectura dentro de 25,5 segundos y respuestas de hasta 65 536 bytes. Acotar los catálogos y la memoria del firmware antes de habilitar más sesiones. |
-| PC desconectada | El ESP32 responde a `status` con `paused: true` para deshabilitar controles en la APK actual. Rechazar acciones sin guardarlas. Si se pierde una respuesta, evitar reenvíos automáticos. |
+1. **Mis dispositivos.** Mostrar cada PC y cada placa por nombre, tipo y disponibilidad. Guardar los vínculos y las credenciales por separado. Permitir añadir un ESP32 aunque la lista esté vacía.
+2. **Pantalla de PC.** Mantener carpetas, multimedia e IA local. Conservar el flujo actual de vinculación por QR.
+3. **Pantalla de ESP32.** Mostrar solo los objetos y controles que esa placa autoriza al teléfono. Al elegir una luz se verá su nombre, el dispositivo de destino y las acciones disponibles.
+4. **Cambio de destino.** Descartar propuestas pendientes de la vista anterior. Una respuesta tardía solo podrá actualizar el dispositivo que la originó. Nunca transferir una orden a otro equipo si el elegido está desconectado.
+5. **Compatibilidad.** Migrar el vínculo de escritorio existente sin perderlo. Probar una APK actualizada con el agente de PC 0.2.0-alpha.1. La APK anterior seguirá sirviendo para la PC. El control de objetos requerirá la actualización.
 
-## Implementación en Rust y hardware
+## Puesta en marcha sin una PC operativa
 
-Separar del [ejecutable actual](../Cargo.toml) los tipos del protocolo y las reglas de permisos que se puedan reutilizar. Proponer `crates/protocol/` y `crates/policy/` para la lógica compartida, `firmware/esp32/` para Rust con ESP-IDF y `crates/desktop-adapter/` para la integración de escritorio. El proyecto de escritorio deberá seguir compilando sin instalar las herramientas de Espressif.
+1. **Preparar la placa.** Distribuir una imagen de firmware por perfil y una guía de carga inicial. La carga de una placa vacía podrá requerir herramientas de programación. Con el firmware instalado, el alta y el uso cotidiano se harán desde el celular.
+2. **Dar de alta el ESP32.** Activar una ventana de configuración mediante una acción física local. Probar un punto de acceso Wi-Fi temporal con el aprovisionamiento seguro de ESP-IDF y una credencial única por unidad. Documentar cómo obtenerla durante la carga inicial. No incluir una contraseña común en las imágenes.
+3. **Vincular al propietario.** La aplicación comprobará la identidad de la placa, configurará la red privada y registrará el primer teléfono autorizado. Cerrar el canal de configuración tras el alta o al vencer el plazo. Las conexiones posteriores verificarán la identidad guardada.
+4. **Configurar los objetos.** Asignar nombres y permisos de lectura o control por objeto. Cada teléfono adicional requerirá autorización del propietario. La placa validará cada solicitud y permitirá revocar un teléfono sin afectar a los demás.
+5. **Recuperar el dispositivo.** Prever un restablecimiento físico que deje las salidas en su estado inicial y borre vínculos y datos de red. Una placa restablecida requerirá una nueva vinculación.
 
-Evaluar primero el ESP32 clásico y contrastarlo con un ESP32-S3 con PSRAM. El prototipo debe medir la memoria interna libre, el mayor bloque disponible, el espacio de flash, el tiempo de conexión y la estabilidad bajo carga con el teléfono y el adaptador conectados a la vez. Elegir los perfiles admitidos según los resultados. Si una placa no sostiene ambas conexiones, documentar el límite sin reducir las verificaciones de identidad. No se requieren pulsadores, pantalla ni periféricos de control.
+## Contrato técnico propuesto
+
+- **Rust y ESP-IDF.** Crear un proyecto de firmware en `firmware/esp32/`. Mantener la compilación de escritorio independiente del entorno de Espressif. Compartir únicamente los tipos de protocolo y las validaciones que sean comunes.
+- **Identidad.** Separar el identificador del dispositivo de su nombre y dirección IP. La respuesta de estado del nuevo firmware indicará `device_type: "esp32"`, versión de protocolo y capacidades autorizadas. Un vínculo antiguo de PC se conservará como tal. Rechazar tipos desconocidos o cambios inesperados de identidad.
+- **Conexión local.** El teléfono contactará directamente con cada destino mediante HTTPS autenticado. Las claves y los permisos serán independientes. Conservar el contrato actual de escritorio y validar el almacenamiento protegido en la placa.
+- **Acciones.** Proponer `list_objects`, `get_state` y `set_state`. Para cada solicitud comprobar dispositivo de destino, objeto, operación, valor, permiso y vigencia. Rechazar operaciones de escritorio en el ESP32 y operaciones de objetos en la PC.
+- **Pérdida de conexión.** Mostrar el estado como desconocido o desactualizado hasta volver a leerlo. No conservar órdenes para ejecutarlas al reconectar. Para la luz de prueba, arrancar apagada, apagar tras 30 segundos de desconexión en el prototipo y comprobar que un reinicio no genere activaciones inesperadas.
+
+Una vez autenticado el teléfono, esta solicitud de ejemplo encendería la luz de la mesa.
+
+```json
+{
+  "op": "set_state",
+  "device_id": "esp32-taller-01",
+  "object_id": "luz-mesa-01",
+  "value": true,
+  "request": "1f43a46dd5b74c948c0fb78bac48e24d"
+}
+```
 
 ## Entregas y criterios de cierre
 
 | ID | Entrega | Depende de | Resultado verificable |
 |---|---|---|---|
-| FH-17 | Prueba de viabilidad en placa | — | Arrancar el servidor HTTPS en el ESP32, conectar la APK y simular el adaptador al mismo tiempo. Registrar memoria, latencia y reinicios por cada placa ensayada. |
-| FH-18 | Protocolo y permisos compartidos | — | Ejecutar las mismas pruebas de contrato sobre el servidor actual y el prototipo. Conservar el funcionamiento directo de la APK sin placa. |
-| FH-19 | Servidor FreeHands en firmware | FH-17, FH-18 | Generar invitaciones, vincular, consultar estado, autorizar, revocar y reiniciar con persistencia protegida. Rechazar certificados incorrectos y enlaces vencidos. |
-| FH-20 | Adaptador de escritorio | FH-18 | Asociar una PC, comprobar la sesión y ejecutar acciones autorizadas sin el servidor móvil de escritorio. Verificar que el canal de teléfonos no administra la PC. |
-| FH-21 | Integración de extremo a extremo | FH-19, FH-20 | Probar carpetas, multimedia y texto con y sin IA. Cortar la red, apagar la PC y reiniciar la placa sin repetir órdenes ni conservar confirmaciones pendientes. |
-| FH-22 | Distribución y pruebas físicas | FH-21 | Publicar firmware por placa validada y adaptadores por sistema, con sumas SHA-256 y guía de instalación y recuperación. Verificar que se usó el mismo APK mediante su huella SHA-256. |
+| FH-17 | Perfil de placa y prototipo Rust | — | Encender y apagar el LED, leer la entrada y comprobar el arranque con salida apagada. Registrar memoria y flash utilizadas. |
+| FH-18 | Contrato de dispositivos y simulador | — | Simular una PC y dos placas con objetos del mismo nombre. Las solicitudes llegan solo al destino elegido. |
+| FH-19 | Firmware autónomo | FH-17, FH-18 | Completar el alta desde el celular, servir la API local, aplicar permisos y controlar la salida con la PC apagada. |
+| FH-20 | Aplicación móvil unificada | FH-18 | Migrar la sesión anterior y alternar entre PC y placas sin perder credenciales ni mezclar controles. |
+| FH-21 | Validación física y aislamiento | FH-19, FH-20 | Superar las pruebas de la tabla siguiente, incluidas desconexiones, reinicios y revocación. |
+| FH-22 | Distribución | FH-21 | Publicar firmware por placa validada, una APK compatible con ambos tipos, sumas SHA-256, esquema del prototipo y guía de recuperación. |
 
-### Matriz de validación pendiente
+## Pruebas de aceptación
 
-| Instalación | Windows x64 | Linux x64 | macOS Intel | macOS Apple Silicon |
-|---|---|---|---|---|
-| PC directa sin placa | Regresión | Regresión | Regresión | Regresión |
-| Servidor en ESP32 clásico | Pendiente | Pendiente | Pendiente | Pendiente |
-| Servidor en ESP32-S3 con PSRAM | Pendiente | Pendiente | Pendiente | Pendiente |
+| Escenario | Resultado requerido |
+|---|---|
+| Solo celular y ESP32, sin PC ni Internet | Vincular una placa con firmware ya instalado, encender y apagar la luz y consultar la entrada usando únicamente la red local. |
+| Solo celular y PC | Abrir una carpeta y controlar el audio como en la fase 2, sin ESP32. |
+| Una PC y dos placas | Seleccionar una de dos luces con el mismo nombre y verificar físicamente que solo cambia la elegida. Apagar una placa y seguir usando la otra y la PC. |
+| Dos teléfonos | Dar acceso de lectura a uno y control al otro. Verificar el rechazo de escritura del primero y la revocación individual. |
+| Red interrumpida y reinicios | Repetir diez ciclos. Ninguna orden antigua se ejecuta al reconectar. El estado mostrado vuelve a coincidir con la lectura de la placa. |
+| Cambio de pantalla durante una orden | Una respuesta de la placa anterior no modifica la pantalla del dispositivo seleccionado ni dispara una segunda orden. |
 
-Para cada combinación registrar versión de agente, adaptador y firmware, modelo y memoria de la placa, sistema operativo y resultado. Probar dos teléfonos con permisos diferentes, revocar uno y comprobar que el otro conserva su acceso. Repetir diez ciclos de desconexión y reconexión sin ejecución diferida. Validar también una hora de consultas periódicas de estado sin reinicios ni agotamiento progresivo de memoria.
+**Criterio decisivo.** La demostración de control del objeto debe completarse con todas las computadoras apagadas. La versión de escritorio también debe seguir funcionando sin una placa presente.
 
-El criterio final es que **la misma APK controle una PC en ambas modalidades** y que, al utilizar el ESP32, sea la placa la que siga atendiendo la API cuando se cierre el adaptador. La compatibilidad se anunciará únicamente para combinaciones comprobadas en hardware físico.
+## Referencias de implementación
 
-## Referencias técnicas
-
-- [Rust para ESP y herramientas de compilación](https://docs.espressif.com/projects/rust/book/getting-started/toolchain.html)
-- [Servidor HTTPS en ESP32](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/protocols/esp_https_server.html)
-- [Servidor HTTPS en ESP32-S3](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/protocols/esp_https_server.html)
-- [Almacenamiento NVS cifrado para ESP32](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/storage/nvs_encryption.html)
+- [Rust para ESP](https://docs.espressif.com/projects/rust/book/)
+- [GPIO del ESP32](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html)
+- [Configuración inicial de Wi-Fi con ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/v5.4.2/esp32/api-reference/provisioning/wifi_provisioning.html)
+- [Servidor HTTPS del ESP32](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/protocols/esp_https_server.html)
+- [Almacenamiento cifrado en NVS](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/storage/nvs_encryption.html)

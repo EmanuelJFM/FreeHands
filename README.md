@@ -70,9 +70,11 @@ python3 tests/latency.py
 - **iOS**. En macOS con Xcode y XcodeGen ejecuta `scripts/ios.sh`. Abre el proyecto generado en ios y configura un equipo de desarrollo y un identificador de aplicación propio para probar en un iPhone. El flujo de CI solo compila para simulador.
 - **GitHub Actions**. El flujo de beta prueba y compila el agente, genera paquetes por plataforma y comprueba la compilación del cliente iOS. Una etiqueta que empiece por v prepara un borrador de versión preliminar si terminan los trabajos requeridos. Revisa artefactos, firma y resultados antes de publicar.
 
-## Próxima fase · ESP32
+## Fase 3 · Control de objetos con ESP32
 
-La [fase 3 propone instalar el servidor de FreeHands en el ESP32](docs/ESP32.md). El objetivo es que la misma APK funcione con el servidor actual de la PC o con el de la placa. En este segundo modo, un adaptador ligero en la PC ejecutará las acciones del sistema y consultará la IA local cuando haga falta. El firmware está en planificación. La instalación actual sigue funcionando sin placa.
+[FreeHands para ESP32](docs/ESP32.md) será una versión autónoma para controlar objetos conectados a la placa desde el celular. La aplicación permitirá elegir entre dispositivos independientes. Al seleccionar una PC mostrará carpetas y audio. Al seleccionar un ESP32 mostrará sus luces, entradas y demás objetos compatibles. Cada destino funcionará aunque el otro esté apagado.
+
+El firmware y el selector de dispositivos están en planificación. La versión actual de la APK sigue orientada al escritorio.
 
 ## Organización
 
